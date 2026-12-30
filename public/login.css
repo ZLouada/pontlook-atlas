@@ -1,0 +1,33 @@
+@font-face{font-family:Atlas;src:url(/manrope.woff2);font-weight:200 800}
+@font-face{font-family:Ar;src:url(/arabic.woff2);font-weight:100 900}
+*{box-sizing:border-box}
+body{margin:0;display:grid;grid-template-columns:minmax(460px,46%) 1fr;color:#132639;font:500 15px Atlas,Ar,sans-serif}
+main{display:flex;flex-direction:column;min-height:100svh;padding:clamp(24px,5vw,75px);gap:42px}
+header{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:800;letter-spacing:-1px;direction:ltr}
+header span{font-weight:500;color:#677786}
+button,input{font:inherit;color:inherit;border:0;background:none}
+button{cursor:pointer;font-weight:750;padding:10px 0}
+#lang{margin-left:auto;font-size:15px}
+form{width:min(100%,390px);margin:auto}
+small{color:#ac400d;font-weight:800}
+h1{font-size:clamp(32px,3.3vw,50px);line-height:1.2;margin:12px 0}
+:lang(en) h1{letter-spacing:-.05em}
+p,footer{color:#526678;line-height:1.65}
+#hint{margin:0 0 32px}
+label{display:block;font-weight:750;font-size:14px;margin-bottom:20px}
+[hidden]{display:none}
+input{display:block;width:100%;margin-top:8px;padding:15px;border:1px solid #cbd4dc;border-radius:10px;font-size:16px}
+:focus-visible{outline:3px solid #ffb596;outline-offset:2px}
+#submit{width:100%;background:#ff712f;border-radius:10px;padding:16px;transition:background .2s}
+#submit:hover{background:#ff905e}
+#submit:disabled{opacity:.65}
+#secret{overflow-wrap:anywhere;display:block;user-select:all}
+#other{font-size:14px}
+footer,aside b{font-size:12px}
+aside{position:relative;overflow:hidden;margin:16px;border-radius:24px;background:linear-gradient(160deg,#0d22369c,#10223555 55%,#081a2eee),url(/relief.webp) center/cover,#14283b}
+.grid{position:absolute;inset:0;background:linear-gradient(#fff2 1px,transparent 1px),linear-gradient(90deg,#fff2 1px,transparent 1px);background-size:75px 75px}
+aside b{position:absolute;bottom:5%;left:7%;letter-spacing:2px;color:white;direction:ltr}
+i{position:absolute;top:45%;left:46%;height:16px;width:16px;background:#ff7028;border:3px solid white;border-radius:50%;box-shadow:0 0 0 12px #ff702842}
+i:nth-of-type(2){top:59%;left:68%}i:nth-of-type(3){top:36%;left:29%}
+@media(prefers-reduced-motion:no-preference){i{animation:pulse 4s infinite alternate}@keyframes pulse{to{box-shadow:0 0 0 24px #ff702810}}}
+@media(max-width:800px){body{display:block}aside{display:none}header{font-size:20px}}

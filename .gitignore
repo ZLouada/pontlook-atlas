@@ -46,3 +46,6 @@ yarn-error.log*
 node_modules/
 *.sqlite*
 *.db
+!.dev.vars.example
+/private/
+/backup/
