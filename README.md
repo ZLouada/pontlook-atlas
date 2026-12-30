@@ -1,6 +1,6 @@
 # PontLook Atlas · Independent edition
 
-This branch targets Cloudflare Workers and a dedicated Supabase project. The default Worker name is pontlook-atlas-staging. There are no production routes or automatic deployment hooks. See [release evidence](REPORT.md) and [workflow notes](ATLAS.md).
+This branch targets Cloudflare Workers and a dedicated Supabase project. The staging Worker is named pontlook-atlas. Cloudflare Workers Builds watches phase-ii-independent. The Worker uses only its workers.dev address and has no production domain routes. See [release evidence](REPORT.md) and [workflow notes](ATLAS.md).
 
 ## Build
 
