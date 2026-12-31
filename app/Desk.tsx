@@ -1,4 +1,7 @@
 "use client";
+import {Horizon} from "./Horizon";
+import {Overview,useBoard} from "./Overview";
+import "./experience.css";
 import {TimeBoard,Revenue} from "./Performance";
 import {Timer, Banknote} from "lucide-react";
 import {currencies} from "@/lib/work";
@@ -153,6 +156,12 @@ export default function Desk({
     { id: "saved", icon: Bookmark, label: t("Saved", "المحفوظات") },
   ] as const;
   const map = page === "map" || page === "cohorts" || page === "saved";
+  const remote=useBoard(page==="home"||page==="workspace"||searching);
+  const [boardStart,setBoardStart]=useState("all");
+  const [boardQuery,seedBoard]=useState("");
+  function showBoard(view:string,term=""){go("workspace");setBoardStart(view);seedBoard(term)}
+  const matchesNotion=keyword.trim()?remote.tasks.filter(x=>(x.title+" "+x.owner).toLowerCase().includes(keyword.toLowerCase().trim())).slice(0,6):[];
+  const jump=menu.filter(x=>(x.label+" "+x.id).toLowerCase().includes(keyword.toLowerCase().trim()));
   const isLead = page === "lead",
     loading = phase !== "ok";
   const date = (s: string, long = false) =>
@@ -235,6 +244,8 @@ export default function Desk({
     pop.current?.scrollTo(0, 0);
   };
   function go(p: Page, s = "all") {
+    seedBoard("");
+    setBoardStart("all");
     setPage(p);
     toggle(false);
     filter(s);
@@ -598,7 +609,7 @@ export default function Desk({
     open(task);
   };
   const brief=(mode:"home"|"today"|"office")=>member&&day?
-    <Brief key={mode} mode={mode} member={member} online={online} items={records} day={day} ar={ar} go={go} open={open} create={name=>open({...task(),owner:name})}/>:null;
+    <Brief remote={remote} seeBoard={showBoard} key={mode} mode={mode} member={member} online={online} items={records} day={day} ar={ar} go={go} open={open} create={name=>open({...task(),owner:name})}/>:null;
   const linked =
     draft?.kind === "lead" && editMode
       ? tasks.filter((x) => x.leadId === draft.id)
@@ -670,7 +681,7 @@ export default function Desk({
           <div className="barEnd">
             <Team online={online} set={setOnline} member={member} ar={ar} records={records} day={day} {...account} open={open}/>
             <button
-              className="spot"
+              className="spot" aria-keyshortcuts="Control+k Meta+k" aria-label={t("Search workspace","بحث في مساحة العمل")}
               title={t("Search workspace", "بحث")}
               onClick={() => {
                 search("");
@@ -695,7 +706,7 @@ export default function Desk({
           </div>
         </div>
         {!map && (
-          <div className="content">
+          <div className="content" key={page}>
             {phase === "error" && (
               <p className="warn">
                 {t(
@@ -707,7 +718,7 @@ export default function Desk({
             )}
             {page==="time"?<TimeBoard ar={ar} member={member} items={records}/>:
             page==="revenue"?<Revenue ar={ar} items={records} day={day} edit={open} create={currency=>open({...lead(),currency})} follow={row=>open({...task(),title:t("Follow up · ","متابعة · ")+row.title.slice(0,140),due:day,leadId:row.id,owner:row.owner||member})}/>:
-            page==="today"||page==="office"?brief(page):page === "marketing" ? <Sources ar={ar} marketing /> : page === "workspace" ? <Workspace ar={ar} items={records} member={member} day={day} open={open} create={()=>open(task())} phase={phase} /> : page === "home" ? (
+            page==="today"||page==="office"?brief(page):page === "marketing" ? <Sources ar={ar} marketing /> : page === "workspace" ? <Workspace key={boardQuery+"-"+boardStart} term={boardQuery} initial={boardStart} remote={remote} ar={ar} items={records} member={member} day={day} open={open} create={()=>open(task())} phase={phase} /> : page === "home" ? (
               <>
                 <section className="hero">
                   <button
@@ -715,48 +726,7 @@ export default function Desk({
                     onClick={() => go("map")}
                     aria-label={t("Open GCC map", "افتح الخريطة")}
                   >
-                    <div className="mapArt">
-                      <svg
-                        viewBox="0 0 1000 800"
-                        fill="none"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M389 366 Q480 266 602 434 M389 366 Q478 305 575 357 M575 357 Q617 377 602 434"
-                          stroke="#ffb17d"
-                          strokeDasharray="4 5"
-                          opacity=".84"
-                        />
-                        {[
-                          [389, 366],
-                          [575, 357],
-                          [602, 434],
-                          [482, 300],
-                          [539, 340],
-                        ].map(([x, y], index) => (
-                          <g
-                            key={index}
-                            transform={"translate(" + x + " " + y + ")"}
-                          >
-                            <circle
-                              r={index < 3 ? 19 : 10}
-                              fill="#ff5500"
-                              opacity=".24"
-                            />
-                            <circle
-                              r={index < 3 ? 11 : 6}
-                              stroke="#ff803e"
-                              opacity=".8"
-                            />
-                            <circle
-                              r={index < 3 ? 5 : 3}
-                              fill="#ff6421"
-                              stroke="#ffdfc9"
-                            />
-                          </g>
-                        ))}
-                      </svg>
-                    </div>
+                    <Horizon/>
                     <span>
                       <MapPinned />
                       {t("Explore map", "استكشف الخريطة")}
@@ -789,8 +759,8 @@ export default function Desk({
                                   " عناصر تحتاج إلى المتابعة اليوم.",
                               )
                           : t(
-                              "No tasks or follow-ups due today.",
-                              "لا توجد مهام أو متابعات مستحقة اليوم.",
+                              "No Atlas deadlines today.",
+                              "لا توجد مواعيد نهائية في أطلس اليوم.",
                             )}
                     </p>
                     <div className="actions">
@@ -805,11 +775,13 @@ export default function Desk({
                     </div>
                   </div>
                 </section>
+                <Overview remote={remote} items={records} ar={ar} loading={loading} show={showBoard}/>
+                {brief("home")}
+                <div className="sectionLine"><h2>{t("Commercial overview","نظرة تجارية")}</h2></div>
                 <div className="perfLinks">
                   <button onClick={()=>go("time")}><Timer/> {t("Log work or travel","سجّل العمل أو السفر")}</button>
                   <button onClick={()=>go("revenue")}><Banknote/> {t("Review deal forecasts","راجع توقعات الصفقات")}</button>
                 </div>
-                {brief("home")}
                 <div className="numbers">
                   {metric.map(({ label, icon: Icon, n, p, s }) => (
                     <button key={s} onClick={() => go(p, s)}>
@@ -1214,10 +1186,25 @@ export default function Desk({
             )}
           </div>
         )}
+        {!map&&<div className="pocket" role="navigation" aria-label={t("Quick navigation","تنقل سريع")}>
+          {[menu[0],menu[1],menu[3],menu[4],menu[8]].map(({id,label,icon:Icon},idx)=>
+            <button key={id} aria-current={page===id?"page":undefined} onClick={()=>go(id)}><Icon size={20}/>{[t("Home","الرئيسية"),label,t("Board","اللوحة"),t("Leads","العملاء"),t("Time","الوقت")][idx]}</button>)}
+        </div>}
         {map && children}
       </div>
       <dialog
         className="editor"
+        onKeyDown={e=>{
+          if(!searching||!["ArrowUp","ArrowDown","Enter"].includes(e.key))return;
+          const buttons=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>(".results button"));
+          if(!buttons.length)return;
+          const index=buttons.indexOf(document.activeElement as HTMLButtonElement);
+          if(e.key==="Enter"){if(e.target instanceof HTMLInputElement){e.preventDefault();buttons[0].click()}return}
+          e.preventDefault();
+          const next=index+(e.key==="ArrowDown"?1:-1);
+          if(next<0||next>=buttons.length)e.currentTarget.querySelector("input")?.focus();
+          else buttons[next].focus();
+        }}
         ref={pop}
         onCancel={(e) => {
           e.preventDefault();
@@ -1246,18 +1233,23 @@ export default function Desk({
                   value={keyword}
                   onChange={(e) => search(e.target.value)}
                   placeholder={t(
-                    "Leads, tasks or opportunities",
-                    "عملاء ومهام وفرص",
+                    "Pages, leads, tasks or opportunities",
+                    "صفحات وعملاء ومهام وفرص",
                   )}
                 />
               </div>
               <div className="results">
+                {!keyword&&<div className="launch"><button onClick={()=>open(task())}><Plus size={15}/>{addTask}</button><button onClick={()=>open(lead())}><UserPlus size={15}/>{addLead}</button></div>}
+                {jump.map(({id,icon:Icon,label})=><button key={id} onClick={()=>{close();go(id)}}><Icon size={17}/><span>{label}</span><small>↗</small></button>)}
                 {relevant.map((x) => (
                   <button key={x.id} onClick={() => open(x)}>
                     <span>{x.title}</span>
                     {badge(x.stage)}
                   </button>
                 ))}
+                {matchesNotion.map((x,j)=><button key={"notion-"+j} onClick={()=>{close();showBoard("all",x.title)}}>
+                  <Columns3 size={17}/><span dir="auto">{x.title}</span><small>Notion</small>
+                </button>)}
                 {related.map((n) => (
                   <button
                     key={n.id}
@@ -1270,7 +1262,7 @@ export default function Desk({
                     <small>{countries[n.country].name[i]}</small>
                   </button>
                 ))}
-                {!relevant.length && !related.length && (
+                {!matchesNotion.length && !jump.length && !relevant.length && !related.length && (
                   <p>{t("No results", "لا توجد نتائج")}</p>
                 )}
               </div>

@@ -1,13 +1,14 @@
 "use client";
+import {normalize,type Remote} from "./Overview";
 import {useState} from "react";
 import {ArrowUpRight,Plus,ArrowRight,Target,UsersRound,CalendarDays,CheckCircle2,Download,Printer} from "lucide-react";
 import {assigned,founders,queue,week} from "../lib/brief";
 import {formatCSV,stageName,type Item} from "../lib/work";
 import "./brief.css";
 
-type Props={mode:"home"|"today"|"office";items:Item[];day:string;member:string;ar:boolean;
+type Props={remote:Remote;seeBoard:(key:string)=>void;mode:"home"|"today"|"office";items:Item[];day:string;member:string;ar:boolean;
  online:number[]|null;open:(x:Item)=>void;create:(name:string)=>void;go:(p:"office"|"today"|"task"|"lead")=>void};
-export function Brief({mode,items,day,member,ar,online,open,create,go}:Props){
+export function Brief({remote,seeBoard,mode,items,day,member,ar,online,open,create,go}:Props){
  const [who,select]=useState("");
  const [focus,setFocus]=useState(false);
  const [period,setPeriod]=useState("");
@@ -50,11 +51,17 @@ export function Brief({mode,items,day,member,ar,online,open,create,go}:Props){
  });
  if(mode==="home"){
   const top=all.slice(0,3);
+  const ongoing=remote.tasks.filter(x=>normalize(x.status)==="doing");
+  const highlights=[...ongoing,...remote.tasks.filter(x=>normalize(x.status)==="todo"&&x.priority.toLowerCase()==="high")].slice(0,3-top.length);
   const leads=all.filter(x=>x.kind==="lead");
   return <div className="hq hqHome">
    <section><header><h2><Target/>{t("Top priorities","أهم الأولويات")}</h2><button onClick={()=>go("today")}>{t("My Day","يومي")} <ArrowRight/></button></header>
-    {rows(top)}
-    {!top.length&&<button className="primary" onClick={()=>create(member)}><Plus/>{t("Plan a task","خطّط لمهمة")}</button>}
+    {(top.length>0||!highlights.length)&&rows(top)}
+    {highlights.map((x,i)=><button key={i} className="hqRow" onClick={()=>seeBoard(normalize(x.status))}>
+      <i className={x.priority.toLowerCase()==="high"?"priority":""}/><span><strong dir="auto">{x.title}</strong>
+      <small>Notion · {x.status}{remote.state==="snapshot"?t(" · Saved view"," · نسخة محفوظة"):""}</small></span><time>{x.priority}</time><ArrowUpRight size={16}/>
+    </button>)}
+    {!top.length&&!highlights.length&&<button className="primary" onClick={()=>create(member)}><Plus/>{t("Plan a task","خطّط لمهمة")}</button>}
    </section>
    <section><header><h2><UsersRound/>{t("Digital Office","المكتب الرقمي")}</h2><button onClick={()=>go("office")}>{t("View team","الفريق")} <ArrowRight/></button></header>
     <div className="hqPeople">{faces}</div>
