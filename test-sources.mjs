@@ -6,7 +6,7 @@ const env={GOOGLE_CLIENT_ID:"client",GOOGLE_CLIENT_SECRET:"fake",GOOGLE_REFRESH_
 let requests=0;
 global.fetch=async(url,init)=>{
  requests++;
- assert.equal(init.redirect,"error");
+ assert.equal(init.redirect,"manual");
  const u=new URL(url);
  const reply=Response.json;
  if(u.hostname==="oauth2.googleapis.com")return reply({access_token:"temporary"});
@@ -71,3 +71,10 @@ assert.equal(failure.issue,"HTTP 401");
 assert.doesNotMatch(JSON.stringify(failure),/private|fixture/);
 global.fetch=async()=>Response.json({campaigns:[]});
 assert.equal((await panels({BREVO_API_KEY:"fixture"},true))[3].state,"ready");
+global.fetch=async()=>new Response(null,{status:204});
+assert.deepEqual((await panels({BREVO_API_KEY:"fixture"},true))[3].lines,[]);
+global.fetch=async(url,init)=>{
+ assert.equal(init.redirect,"manual");
+ return Response.redirect("https://untrusted.invalid",302);
+};
+assert.equal((await panels({BREVO_API_KEY:"fixture"},true))[3].issue,"HTTP 302");

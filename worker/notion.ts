@@ -30,7 +30,7 @@ export async function notionTasks(env:{NOTION_TOKEN?:string;NOTION_TEAM_SOURCE?:
   let cursor:string|undefined;
   for(let n=0;n<5;n++){
    const r=await fetch("https://api.notion.com/v1/data_sources/"+source+"/query",{
-    method:"POST",redirect:"error",signal,
+    method:"POST",redirect:"manual",signal,
     headers:{Authorization:"Bearer "+token,"Notion-Version":"2025-09-03","Content-Type":"application/json"},
     body:JSON.stringify({page_size:100,start_cursor:cursor,sorts:[{timestamp:"last_edited_time",direction:"descending"}]})
    });

@@ -9,7 +9,7 @@ const row={id:crypto.randomUUID(),last_edited_time:"2026-12-31T09:00:00Z",proper
 let calls=0;
 global.fetch=async(url,options)=>{
  assert.equal(url,"https://api.notion.com/v1/data_sources/"+env.NOTION_TEAM_SOURCE+"/query");
- assert.equal(options.redirect,"error");
+ assert.equal(options.redirect,"manual");
  const first=++calls===1;
  assert.equal(JSON.parse(options.body).start_cursor,first?undefined:"next");
  return Response.json({results:[row],has_more:first,next_cursor:first?"next":null});

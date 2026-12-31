@@ -12,8 +12,9 @@ class ProviderError extends Error {
  constructor(status:number){super("Provider request failed");this.status=status}
 }
 async function request(url:string,init:RequestInit){
- const r=await fetch(url,{...init,signal:AbortSignal.timeout(8000),redirect:"error"});
+ const r=await fetch(url,{...init,signal:AbortSignal.timeout(8000),redirect:"manual"});
  if(!r.ok)throw new ProviderError(r.status);
+ if(r.status===204&&url.startsWith("https://api.brevo.com/v3/emailCampaigns?"))return {campaigns:[]};
  return r.json();
 }
 async function reportingAccess(raw:string){
@@ -46,7 +47,7 @@ export async function panels(e:Sources,marketing:boolean):Promise<Panel[]>{
   if(marketing&&name!=="Brevo"&&!e.GOOGLE_REPORTING_JSON&&!(e.GOOGLE_CLIENT_ID&&e.GOOGLE_CLIENT_SECRET&&e.GOOGLE_REFRESH_TOKEN))return {name,state:"authorization",lines:[]};
   try{return {name,state:"ready",lines:await load(id)}}
   catch(err){
-   const issue=err instanceof ProviderError?"HTTP "+err.status:err instanceof z.ZodError?"Format":"Network";
+   const issue=err instanceof ProviderError?"HTTP "+err.status:err instanceof z.ZodError||err instanceof SyntaxError?"Format":err instanceof Error&&err.name==="TimeoutError"?"Timeout":"Network";
    return {name,state:"error",issue,lines:[]};
   }
  }
