@@ -10,7 +10,7 @@ export type Config = {
 };
 type Factor = {id:string;status:string;factor_type:string};
 type Account = {email:string;email_confirmed_at?:string;factors?:Factor[]};
-type Session = {access_token:string;expires_in:number;user:Account};
+type Session = {access_token:string;expires_in:number;user?:Account};
 type Row = {payload:Record<string,unknown>;id:string;kind:string;created:number;updated:number;revision:number};
 const unpack = ({payload,...meta}:Row)=>({...payload,...meta});
 const json = (x:unknown,status=200)=>Response.json(x,{status});
@@ -74,10 +74,10 @@ export async function gateway(req:Request,env:Config,render:()=>Promise<Response
   const slot=(u:Account)=>u.email_confirmed_at?roster.indexOf(u.email.toLowerCase())+1:0;
   const factor=(u:Account)=>u.factors?.find(f=>f.status==="verified"&&f.factor_type==="totp");
   const current=(jwt:string)=>call<number|null>("/rest/v1/rpc/atlas_slot","POST",{},jwt);
-  async function issue(s:Session){
+  async function issue(s:Session, expectedEmail?:string){
     if(!s?.access_token || !s.expires_in) return fail(401);
     const u=await account(s.access_token);
-    if(!slot(u))return fail(403);
+    if(!slot(u) || (expectedEmail && u.email.toLowerCase()!==expectedEmail))return fail(403);
     const allowed=await current(s.access_token);
     if(allowed!==slot(u)&&!factor(u))return fail(403);
     return session(s.access_token,Math.min(3600,s.expires_in),{mfa:allowed!==slot(u)});
@@ -98,8 +98,16 @@ export async function gateway(req:Request,env:Config,render:()=>Promise<Response
   }
   if(path==="/auth/verify"){
     const type=z.enum(["invite","recovery"]).parse(b.type);
+    const expected=z.string().trim().email().parse(b.email).toLowerCase();
+    if(!roster.includes(expected))return fail(403);
+    // Supabase default confirmation URLs return a bearer token in a fragment.
+    // Validate it through Auth and PostgREST before issuing the host-only cookie.
+    if(b.access_token!==undefined){
+      const access_token=z.string().max(3800).regex(/^[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+$/).parse(b.access_token);
+      return issue({access_token,expires_in:3600},expected);
+    }
     const token_hash=z.string().min(20).max(256).parse(b.hash);
-    return issue(await call<Session>("/auth/v1/verify","POST",{type,token_hash},""));
+    return issue(await call<Session>("/auth/v1/verify","POST",{type,token_hash},""),expected);
   }
   if(!token)return denied();
   let user:Account;

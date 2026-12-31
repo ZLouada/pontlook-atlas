@@ -3,7 +3,10 @@ const hash=new URLSearchParams(location.hash.slice(1));
 history.replaceState(null,"",location.pathname);
 let ar=localStorage.getItem("atlas-lang")==="ar";
 let setup=false,id="";
-let mode=hash.has("hash")?"verify":hash.has("enroll")?"enroll":"login";
+const callback=hash.get("access_token");
+hash.delete("refresh_token");
+hash.delete("access_token");
+let mode=hash.has("hash")||callback?"verify":hash.has("enroll")?"enroll":"login";
 const t=(en,arabic)=>ar?arabic:en;
 function draw(){
   document.documentElement.dir=ar?"rtl":"ltr";
@@ -20,7 +23,7 @@ function draw(){
   $("#hint").textContent=({
     login:t("Sign in to your PontLook Atlas workspace.","سجّل الدخول إلى مساحة عمل بونت لوك أطلس."),
     password:t("Use at least 12 characters.","استخدم 12 حرفاً على الأقل."),
-    verify:t("Continue to confirm this one-time link.","تابع لتأكيد الرابط المخصص لمرة واحدة."),
+    verify:t("Enter the email that received this link to continue.","أدخل البريد الإلكتروني الذي تلقى الرابط للمتابعة."),
     recover:t("Enter your invited email address.","أدخل البريد الإلكتروني الذي تلقى الدعوة."),
     enroll:t("Set up a time-based authenticator app.","أعدّ تطبيق المصادقة بالرمز المؤقت."),
     challenge:id?t("Add the key below to your authenticator, then enter the code.","أضف المفتاح أدناه إلى تطبيق المصادقة ثم أدخل الرمز."):t("Enter the code from your authenticator.","أدخل رمز تطبيق المصادقة.")
@@ -28,7 +31,7 @@ function draw(){
   $("#mail span").textContent=t("Email address","البريد الإلكتروني");
   $("#pass span").textContent=t("Password","كلمة المرور");
   $("#otp span").textContent=t("Six-digit code","الرمز المكون من ستة أرقام");
-  for(const [s,show] of [["#mail",["login","recover"].includes(mode)],["#pass",["login","password"].includes(mode)],["#otp",mode==="challenge"]]){
+  for(const [s,show] of [["#mail",["login","recover","verify"].includes(mode)],["#pass",["login","password"].includes(mode)],["#otp",mode==="challenge"]]){
     $(s).hidden=!show;
     $(s+" input").disabled=!show;
   }
@@ -51,7 +54,11 @@ $("form").onsubmit=async e=>{
     const body={};
     if(!$("#mail").hidden)body.email=$("#mail input").value;
     if(!$("#pass").hidden)body.password=$("#pass input").value;
-    if(mode==="verify"){body.hash=hash.get("hash");body.type=hash.get("type")}
+    if(mode==="verify"){
+      body.type=hash.get("type");
+      if(callback)body.access_token=callback;
+      else body.hash=hash.get("hash");
+    }
     if(mode==="challenge"){body.code=$("#otp input").value;body.id=id}
     const res=await fetch("/auth/"+mode,{method:"POST",headers:{"Content-Type":"application/json","x-atlas-write":"1"},body:JSON.stringify(body)});
     if(!res.ok)throw Error(String(res.status));
