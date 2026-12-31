@@ -2,14 +2,18 @@ import {SignJWT,importPKCS8} from "jose";
 import {z} from "zod";
 export type Sources=Partial<Record<"GOOGLE_REPORTING_JSON"|"TEAM_NOTION_PAGE"|"GOOGLE_CLIENT_ID"|"GOOGLE_CLIENT_SECRET"|"GOOGLE_REFRESH_TOKEN"|"TEAM_FOLDER"|"TEAM_CALENDAR"|"TEAM_LABEL"|"GA4_PROPERTY"|"GTM_CONTAINER_PATH"|"SEARCH_PROPERTY"|"BREVO_API_KEY",string>>;
 type Line={label:string;value:string;href?:string};
-export type Panel={notionPage?:string;link?:string;name:string;state:"authorization"|"ready"|"off"|"error";lines:Line[]};
+export type Panel={issue?:string;notionPage?:string;link?:string;name:string;state:"authorization"|"ready"|"off"|"error";lines:Line[]};
 const str=z.string(),num=z.number();
 const date=(offset:number)=>new Date(Date.now()-offset*86400000).toISOString().slice(0,10);
 const digits=(id:string)=>z.string().regex(/^\d+$/).parse(id);
 
+class ProviderError extends Error {
+ status:number;
+ constructor(status:number){super("Provider request failed");this.status=status}
+}
 async function request(url:string,init:RequestInit){
  const r=await fetch(url,{...init,signal:AbortSignal.timeout(8000),redirect:"error"});
- if(!r.ok)throw Error("Unavailable");
+ if(!r.ok)throw new ProviderError(r.status);
  return r.json();
 }
 async function reportingAccess(raw:string){
@@ -41,7 +45,10 @@ export async function panels(e:Sources,marketing:boolean):Promise<Panel[]>{
   if(!id)return {name,state:"off",lines:[]};
   if(marketing&&name!=="Brevo"&&!e.GOOGLE_REPORTING_JSON&&!(e.GOOGLE_CLIENT_ID&&e.GOOGLE_CLIENT_SECRET&&e.GOOGLE_REFRESH_TOKEN))return {name,state:"authorization",lines:[]};
   try{return {name,state:"ready",lines:await load(id)}}
-  catch{return {name,state:"error",lines:[]}}
+  catch(err){
+   const issue=err instanceof ProviderError?"HTTP "+err.status:err instanceof z.ZodError?"Format":"Network";
+   return {name,state:"error",issue,lines:[]};
+  }
  }
  if(!marketing){
  const shared=await Promise.all([
@@ -96,9 +103,9 @@ export async function panels(e:Sources,marketing:boolean):Promise<Panel[]>{
    return [{label:"Live version",value:data.containerVersionId},{label:"Tags",value:String(data.tag?.length??0)},{label:"Triggers",value:String(data.trigger?.length??0)}];
   }),
   read("Brevo",e.BREVO_API_KEY,async key=>{
-   const data=await request("https://api.brevo.com/v3/emailCampaigns?status=sent&limit=5&sort=desc&statistics=globalStats",{headers:{"api-key":key}});
+   const data=await request("https://api.brevo.com/v3/emailCampaigns?status=sent&limit=5&sort=desc",{headers:{"api-key":key.trim(),"Accept":"application/json"}});
    const stats=z.object({delivered:num,uniqueClicks:num});
-   return z.object({campaigns:z.array(z.object({name:str,statistics:z.object({globalStats:stats}).optional()}))}).parse(data).campaigns.map(x=>{
+   return z.object({campaigns:z.array(z.object({name:str,statistics:z.object({globalStats:stats.nullish()}).nullish()}))}).parse(data).campaigns.map(x=>{
     const s=x.statistics?.globalStats;
     return {label:x.name,value:s?s.uniqueClicks+" / "+s.delivered:"—"};
    });
