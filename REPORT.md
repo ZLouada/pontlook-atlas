@@ -1,21 +1,21 @@
-# Phase II release evidence · 30 December 2026
+# Phase II release evidence · 31 December 2026
 
-**Status** Local candidate. Hosted staging, production migration, DNS and invitations pending.
+**Status** Hosted candidate verified through the owner invitation and Pages login. Confirm current DNS, TLS and invitation status in the provider dashboards before release.
 
 ## Baseline and migration
 
 Verified all 45 GitHub file hashes against main at e79709433dcdb6eef87b3846a2cb2d0557d936b4. The managed site uses a separate sign-in layer. The repository previously used Cloudflare Access tokens, a preview bypass, a placeholder D1 binding, Drizzle SQLite migrations and a forwarded member header. The independent Worker now handles the API directly, without accepting forwarded identity. The existing Vinext, React, bilingual UI, brand assets, cohorts, map and workflow remain. The unused historical Drizzle packages remain in the lockfile.
 
-The managed D1 DB exposed atlas_work and atlas_requests. Both exports returned zero rows with no truncation or additional pages. The private JSON export and original domain metadata are outside this repository. Export SHA-256 is 3d074cc9251798542348479eb9c06bed993441a08919ef38f65c31203d8c867e. The import generator produced count assertions of zero for both tables. No SQL was applied remotely. This is a snapshot of Atlas only. The external sales CRM is out of scope. Saved notices and language use the original browser-local storage keys and only persist on the same origin and browser. The tender dataset is a curated snapshot.
+The managed D1 DB exposed atlas_work and atlas_requests. Both exports returned zero rows with no truncation or additional pages. The private JSON export and original domain metadata are outside this repository. Export SHA-256 is 3d074cc9251798542348479eb9c06bed993441a08919ef38f65c31203d8c867e. The import generator produced count assertions of zero for both tables. The hosted PostgreSQL schema was provisioned separately. The final source read also returned zero records in both tables, leaving no business rows to import. This is a snapshot of Atlas only. The external sales CRM is out of scope. Saved notices and language use the original browser-local storage keys and only persist on the same origin and browser. The tender dataset is a curated snapshot.
 
 Before cutover, re-export every page of both tables in one JSON array of complete Sites table-read results. Store the export securely outside Git. Verify source, timestamps, checksums and page continuity. Run node migrate.mjs /absolute/path/to/export.json in a clean checkout. The generated private/import.sql must be reviewed privately and executed as postgres against the empty, provisioned target. It preserves UUIDs, payloads, histories, revisions and millisecond timestamps. Missing pages, invalid links or duplicate constraints stop migration. Compare row counts, IDs and normalized payloads on both sides, and restore a backup into an isolated project before accepting it. Resolve discrepancies with the owner. Never drop source data.
 
 ## Local verification
 
-- Strict TypeScript, custom syntax and security lint, existing 16 matching/validation checks, workflow suite, 24 simulated gateway checks and production build passed. Vinext reported dynamic import warnings. This is targeted lint, not a full third-party dependency audit.
+- Strict TypeScript, custom syntax and security lint, existing 16 matching/validation checks, workflow suite, 30 simulated gateway checks and production build passed. Vinext reported dynamic import warnings. This is targeted lint, not a full third-party dependency audit.
 - Local Wrangler returned 401 on work, requests, online and audit without a cookie, and redirected the home page to sign-in. Chromium exercised login and recovery layouts in English and Arabic at 1260 and 375 pixels.
 - The compiled Worker with a simulated Supabase outbound service exercised sign-in, team presence, manual lead creation, assignment of a linked task, overdue notification, tender conversion and logout. The environment required a local loopback-only network enumeration shim for Wrangler. No test identity or mock backend is enabled in the deployed code.
-- Provider authentication, email delivery, actual PostgreSQL execution, RLS, live MFA, concurrency, multi-device presence, TLS routing and recovery remain unverified. No staging or production rollout is claimed.
+- Hosted PostgreSQL policy checks passed in a rolled-back transaction. The owner accepted a Supabase invitation, confirmed email and set a password. Pages redirected a signed-out visitor to the bilingual login over HTTPS. Live MFA, recovery, multi-device presence, concurrency and individual member sign-ins still require verification.
 
 ## Security review and residual risks
 
