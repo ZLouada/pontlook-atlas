@@ -1,0 +1,39 @@
+import assert from "node:assert/strict";
+import {panels} from "./worker/sources.ts";
+const env={GOOGLE_CLIENT_ID:"client",GOOGLE_CLIENT_SECRET:"fake",GOOGLE_REFRESH_TOKEN:"fixture",TEAM_FOLDER:"team",
+ TEAM_CALENDAR:"team@example.invalid",TEAM_LABEL:"Label_32",GA4_PROPERTY:"42",GTM_CONTAINER_PATH:"accounts/42/containers/9",
+ SEARCH_PROPERTY:"sc-domain:example.invalid",BREVO_API_KEY:"fixture-key"};
+let requests=0;
+global.fetch=async(url,init)=>{
+ requests++;
+ assert.equal(init.redirect,"error");
+ const u=new URL(url);
+ const reply=Response.json;
+ if(u.hostname==="oauth2.googleapis.com")return reply({access_token:"temporary"});
+ if(u.hostname==="api.brevo.com"){
+  assert.equal(init.headers["api-key"],"fixture-key");
+  assert.equal(init.headers.Authorization,undefined);
+  return reply({campaigns:[{name:"Launch",statistics:{globalStats:{uniqueClicks:4,delivered:99}}}]});
+ }
+ assert.equal(init.headers.Authorization,"Bearer temporary");
+ if(u.pathname.includes("/drive/")){
+  assert.equal(u.searchParams.get("q"),"'team' in parents and trashed=false");
+  return reply({files:[{name:"Guide",id:"id",modifiedTime:"2026-12-31T12:00:00Z",description:"private"}]});
+ }
+ if(u.pathname.includes("/calendar/"))return reply({items:[{visibility:"private",summary:"private",start:{}},{summary:"Meeting",start:{date:"2027-01-02"}}]});
+ if(u.hostname==="gmail.googleapis.com")return reply({messagesUnread:5,messagesTotal:42,name:"private"});
+ if(u.hostname==="analyticsdata.googleapis.com")return reply({rows:[{metricValues:["1","2","3"].map(value=>({value}))}]});
+ if(u.hostname==="tagmanager.googleapis.com")return reply({containerVersionId:"7",tag:[{html:"private"}]});
+ if(u.pathname.includes("webmasters"))return reply({rows:[{clicks:1,impressions:20,ctr:0.05}]});
+ throw Error();
+};
+const data=[...await panels(env,false),...await panels(env,true)];
+assert.equal(requests,9);
+assert.equal(data.length,7);
+assert.ok(data.every(x=>x.state==="ready"));
+assert.doesNotMatch(JSON.stringify(data),/private|temporary|fixture/);
+assert.deepEqual(data.map(x=>x.lines[0].value),["2026-12-31","2027-01-02","5","1","1","7","4 / 99"]);
+global.fetch=async()=>new Response("private",{status:403});
+assert.ok((await panels(env,true)).every(x=>x.state==="error"&&!x.lines.length));
+assert.ok((await panels({},false)).every(x=>x.state==="off"));
+console.log("Source mapping, filtering, isolation and error checks passed");

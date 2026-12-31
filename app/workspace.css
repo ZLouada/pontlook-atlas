@@ -17,3 +17,10 @@
 .ws :is(a,button):hover{background:#fff6f0;cursor:pointer}
 .ws :focus-visible{outline:3px solid #ce5107;outline-offset:2px}
 @media(max-width:950px){.wsBoard{grid-template-columns:1fr}.wsTabs{grid-template-columns:1fr 1fr}.wsEvent{grid-template-columns:1fr}.ws input{min-width:0}.wsTabs button{padding:12px}}
+.ws.sources{margin-block:12px 24px}
+.sourceGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:16px}
+.sourceGrid article{background:white;border-radius:18px;border:1px solid #e6e8eb;padding:20px;overflow-wrap:anywhere}
+.sourceGrid h3{font-size:16px;margin:0 0 7px;text-align:match-parent}
+.sourceGrid article>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:13px;border-top:1px solid #eee;margin-top:14px;padding-top:14px}
+.sourceGrid a{color:#a83b00;text-decoration:underline}
+.sourceGrid b{font-variant-numeric:tabular-nums}

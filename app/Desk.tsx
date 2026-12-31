@@ -1,4 +1,5 @@
 "use client";
+import {Sources} from "./Sources";
 import {Workspace} from "./Workspace";
 import {
   useEffect,
@@ -10,6 +11,7 @@ import {
 import {
   LayoutDashboard,
   Columns3,
+  ChartLine,
   ContactRound,
   SquareCheckBig,
   Map as MapIcon,
@@ -54,7 +56,7 @@ import {
   type Input,
   type Item,
 } from "@/lib/work";
-type Page = "workspace" | "home" | "lead" | "task" | "map" | "cohorts" | "saved";
+type Page = "marketing" | "workspace" | "home" | "lead" | "task" | "map" | "cohorts" | "saved";
 type Draft = Input | Item;
 type Props = {
   switchMap: MutableRefObject<((v: boolean) => void) | null>;
@@ -134,6 +136,7 @@ export default function Desk({
     { id: "workspace", icon: Columns3, label: t("Workspace", "مساحة العمل") },
     { id: "lead", icon: ContactRound, label: t("Leads", "العملاء المحتملون") },
     { id: "task", icon: SquareCheckBig, label: t("Tasks", "المهام") },
+    { id: "marketing", icon: ChartLine, label: t("Marketing", "التسويق") },
     { id: "map", icon: MapIcon, label: t("GCC map", "خريطة الخليج") },
     { id: "cohorts", icon: Users, label: t("Cohorts", "المجموعات") },
     { id: "saved", icon: Bookmark, label: t("Saved", "المحفوظات") },
@@ -155,6 +158,7 @@ export default function Desk({
     const id = ++seq.current;
     try {
       const r = await fetch(dataUrl, { cache: "no-store" });
+      if (r.status===401 || r.status===403) { location.replace("/login"); return; }
       if (!r.ok) throw Error();
       const data = (await r.json()) as { items: Item[]; name: string; owner:boolean;mfa:boolean };
       if (id === seq.current) {
@@ -173,7 +177,7 @@ export default function Desk({
       if (document.visibilityState === "visible") refresh();
     };
     sync();
-    const timer = setInterval(sync, 60000);
+    const timer = setInterval(sync, 15000);
     window.addEventListener("focus", sync);
     return () => {
       clearInterval(timer);
@@ -345,6 +349,7 @@ export default function Desk({
         await refresh();
         throw Error("conflict");
       }
+      if (r.status===401 || r.status===403) { location.replace("/login"); return; }
       if (!r.ok) throw Error();
       const item = (await r.json()) as Item;
       if (!item.id) throw Error();
@@ -605,11 +610,11 @@ export default function Desk({
         </button>
         <div className="railGroup">
           <p>{t("Workspace", "مساحة العمل")}</p>
-          {listMenu(0, 4)}
+          {listMenu(0, 5)}
         </div>
         <div className="railGroup">
           <p>{t("Atlas", "أطلس")}</p>
-          {listMenu(4, 7)}
+          {listMenu(5, 8)}
         </div>
         <div className="railBottom">
           <button onClick={change} title={t("العربية", "English")}>
@@ -646,7 +651,7 @@ export default function Desk({
           <span className="slash">/</span>
           <strong>{title}</strong>
           <div className="barEnd">
-            <Team ar={ar} records={records} day={day} {...account} open={open}/>
+            <Team member={member} ar={ar} records={records} day={day} {...account} open={open}/>
             <button
               className="spot"
               title={t("Search workspace", "بحث")}
@@ -683,7 +688,7 @@ export default function Desk({
                 <button onClick={refresh}>{t("Retry", "أعد المحاولة")}</button>
               </p>
             )}
-            {page === "workspace" ? <Workspace ar={ar} items={records} member={member} day={day} open={open} create={()=>open(task())} phase={phase} /> : page === "home" ? (
+            {page === "marketing" ? <Sources ar={ar} marketing /> : page === "workspace" ? <Workspace ar={ar} items={records} member={member} day={day} open={open} create={()=>open(task())} phase={phase} /> : page === "home" ? (
               <>
                 <section className="hero">
                   <button

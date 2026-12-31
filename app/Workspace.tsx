@@ -1,4 +1,5 @@
 "use client";
+import {Sources} from "./Sources";
 import {useEffect,useState} from "react";
 import {ArrowUpRight,Plus} from "lucide-react";
 import {steps,stageName,type Item} from "../lib/work";
@@ -56,7 +57,7 @@ export function Workspace({ar,items,member,day,phase,open,create}:Props){
  const labels:Record<string,string>={created:"أُنشئت",edited:"عُدّلت",scheduled:"تغير الموعد",archived:"أُرشفت",restored:"استُعيدت"};
  return <section className="ws">
   <header><div><h1>{t("Workspace dashboard","لوحة مساحة العمل")}</h1>
-   <small>{phase==="loading"?t("Loading Atlas…","جارٍ التحميل"):t("Refreshes every minute while visible","تحديث كل دقيقة عند العرض")} · Notion — {status[remote.state]}</small></div>
+   <small>{phase==="loading"?t("Loading Atlas…","جارٍ التحميل"):t("Atlas every 15s · Notion every minute","أطلس كل ١٥ ثانية · نوشن كل دقيقة")} · Notion — {status[remote.state]}</small></div>
    <button className="primary" onClick={create}><Plus size={16}/>{t("New task","مهمة جديدة")}</button></header>
   <div className="wsTabs">{views.map(v=><button key={v.id} aria-pressed={filter===v.id} onClick={()=>choose(v.id)}>{v.name}<b>{rows.filter(v.test).length}</b></button>)}</div>
   <input type="search" aria-label={t("Filter board","تصفية اللوحة")} placeholder={t("Find a task or assignee","ابحث عن مهمة أو مسؤول")} value={query} onChange={e=>search(e.target.value)}/>
@@ -74,6 +75,7 @@ export function Workspace({ar,items,member,day,phase,open,create}:Props){
      return target?<button key={target.id} onClick={()=>open(target)}>{body}</button>:<a key={x.url} href={x.url} target="_blank" rel="noreferrer">{body}</a>
     })}</section>
   })}</div>
+  <Sources ar={ar}/>
   <h2>{t("Recent team activity","آخر أنشطة الفريق")}</h2>
   {!feed.length&&<small>{t("Changes to shared work will appear here.","ستظهر تغييرات الفريق هنا.")}</small>}
   {feed.slice(0,limit).map((e,i)=>{

@@ -38,6 +38,10 @@ async function check(status,path,body,headers={},env=config,method=body?"POST":"
 }
 await check(303,"/",undefined,{cookie:""});
 await check(401,"/api/workspace",undefined,{cookie:""});
+for(const path of ["/api/sources","/api/marketing"]){
+ await check(401,path,undefined,{cookie:""});
+ assert.ok((await (await check(200,path)).json()).every(x=>x.state==="off"));
+}
 assert.deepEqual(await (await check(200,"/api/workspace")).json(),{state:"off",tasks:[]});
 await check(401,"/api/work",undefined,{cookie:"","x-atlas-member":"owner"});
 await check(503,"/api/work",undefined,{},{});

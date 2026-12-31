@@ -10,3 +10,24 @@ This branch adds a bilingual board under Workspace. Local Atlas work uses the ex
 4. Run npm run check and npm run build. In preview verify a signed-out request to /api/workspace is denied. Create a high-priority task assigned to another founder in Notion, check both member sessions and verify that the editor and assignee differ. Change status, then archive it and check the next refresh. Verify an unrelated private page never appears. Test lost integration access and recovery before promotion.
 
 Polling runs once per minute while visible. Pages are fetched in descending edit order, capped at five batches of 100 per refresh. Partial results are labeled. The endpoint returns no raw page content, tokens, or email fields. Only connect a source with task titles and display names suitable for the whole team. No durable Notion history, webhook subscription or two-way sync yet. Atlas and Notion records are distinct.
+
+## Shared services
+
+The Worker only reads fixed providers and server-selected resources. All three founders can see results. No user can change the source through a browser query. The credentials of a chat connector do not transfer to Atlas. Never store keys in GitHub, client variables or Pages.
+
+Use Cloudflare Worker settings for pontlook-atlas, Variables and Secrets, Secret. Leave unapproved sources blank. The optional configuration in .dev.vars.example lists the exact names. The local file must be .dev.vars, ignored by Git.
+
+Use an organization-owned Google identity with access limited to shared resources. Create an OAuth client in a Google Cloud project with the corresponding APIs enabled. Use a trusted administrator's OAuth flow with offline access, an exact registered callback and only the scopes needed below. Store GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REFRESH_TOKEN in the Worker. No OAuth consent flow is hosted by Atlas yet. Google app verification may apply, especially for Gmail. A Google refresh token in external testing can expire after seven days.
+
+| Resource | Setting | Scope suffix after https://www.googleapis.com/auth/ |
+|---|---|---|
+| Drive | TEAM_FOLDER, bare folder ID, latest eight direct children | drive.metadata.readonly |
+| Calendar | TEAM_CALENDAR, shared calendar ID, next eight events excluding private and confidential entries | calendar.events.readonly |
+| Gmail | TEAM_LABEL, custom label ID such as Label_123, counts only | gmail.labels |
+| Analytics Data | GA4_PROPERTY, numeric ID, previous seven full days | analytics.readonly |
+| Tag Manager | GTM_CONTAINER_PATH, accounts/NUMBER/containers/NUMBER, published configuration counts | tagmanager.readonly |
+| Search Console | SEARCH_PROPERTY, exact registered property, seven days ending three days ago | webmasters.readonly |
+
+BREVO_API_KEY is a dedicated Brevo v3 API key. Only use an approved company account. The panel reads up to five sent campaign names and unique clicks versus delivered. This key is separate from SMTP. Disable by removing the setting and revoking the provider credential.
+
+Visible Atlas clients poll work every 15 seconds and Notion every minute. Google Workspace refreshes every five minutes and Marketing every fifteen, with manual refresh available. The bell lists the latest changes to assigned work, high-priority tasks and leads by other users. Marking read saves a per-member timestamp on this device only. Due reminders remain visible. This is polling, without push delivery. Verify each source against its provider before relying on totals. Test revocation, idle sessions, both team roles and private event exclusion after enabling.
