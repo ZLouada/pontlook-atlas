@@ -1,0 +1,30 @@
+name: Atlas database acceptance
+on:
+  push:
+    branches: [phase-ii-independent]
+    paths: ['supabase/**', 'tests/database.sql', '.github/workflows/atlas-db.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Apply migrations in a disposable local Supabase stack
+        run: |
+          supabase start -x studio,storage-api,imgproxy,edge-runtime,logflare,vector,realtime,supavisor,postgres-meta > "$RUNNER_TEMP/atlas-start.log" 2>&1 || {
+            grep -E 'ERROR:|SQLSTATE|failed to parse|invalid keys' "$RUNNER_TEMP/atlas-start.log" || true
+            exit 1
+          }
+      - name: Check database policies and triggers
+        run: docker exec -i supabase_db_pontlook-atlas psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/database.sql
+      - name: Remove disposable volumes
+        if: always()
+        run: supabase stop --no-backup

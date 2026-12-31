@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Sign in · PontLook Atlas</title>
+<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/login.css">
+<script defer src="/login.js"></script>
+</head>
+<body>
+<main>
+<header><img src="/pontlook.png" width="38" alt="">PontLook <span>Atlas</span><button id="lang">العربية</button></header>
+<form method="post">
+<small id="label"></small>
+<h1></h1>
+<p id="hint"></p>
+<label id="mail"><span></span><input type="email" autocomplete="username" required maxlength="254" dir="ltr"></label>
+<label id="pass"><span></span><input type="password" required maxlength="128" dir="ltr"></label>
+<label id="otp"><span></span><input inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required dir="ltr"></label>
+<output id="secret"></output>
+<button id="submit"></button>
+<p role="status"></p>
+<button id="other" type="button"></button>
+</form>
+<footer>© PontLook &nbsp; / &nbsp; <span id="private"></span></footer>
+</main>
+<aside aria-hidden="true"><div class="grid"></div><i></i><i></i><i></i><b>GCC &nbsp; / &nbsp; 24° N &nbsp; 48° E</b></aside>
+</body></html>

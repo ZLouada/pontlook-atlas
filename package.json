@@ -9,12 +9,9 @@
     "dev": "vite dev --host 127.0.0.1",
     "build": "vite build",
     "start": "wrangler dev --config dist/server/wrangler.json --local --ip 127.0.0.1",
-    "test": "node test-atlas.mjs && node test-work.mjs && node test-access.mjs",
-    "check": "tsc --noEmit && npm test",
-    "db:generate": "drizzle-kit generate",
-    "db:local": "wrangler d1 migrations apply DB --local --config wrangler.jsonc",
-    "db:remote": "wrangler d1 migrations apply DB --remote --config wrangler.jsonc",
-    "deploy": "npm run check && npm run build && wrangler deploy --config dist/server/wrangler.json"
+    "test": "node test-atlas.mjs && node test-work.mjs && node test-security.mjs && node test-workspace.mjs && node test-edge.mjs",
+    "check": "npm run lint && tsc --noEmit && npm test",
+    "lint": "node lint.mjs"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",

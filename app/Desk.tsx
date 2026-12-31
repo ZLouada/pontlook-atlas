@@ -1,4 +1,5 @@
 "use client";
+import {Workspace} from "./Workspace";
 import {
   useEffect,
   useRef,
@@ -8,6 +9,7 @@ import {
 } from "react";
 import {
   LayoutDashboard,
+  Columns3,
   ContactRound,
   SquareCheckBig,
   Map as MapIcon,
@@ -35,6 +37,7 @@ import {
   Target,
   UserPlus,
 } from "lucide-react";
+import { Team } from "./Team";
 import { countries } from "@/lib/atlas";
 import { notices, type Notice } from "@/lib/data";
 import {
@@ -51,7 +54,7 @@ import {
   type Input,
   type Item,
 } from "@/lib/work";
-type Page = "home" | "lead" | "task" | "map" | "cohorts" | "saved";
+type Page = "workspace" | "home" | "lead" | "task" | "map" | "cohorts" | "saved";
 type Draft = Input | Item;
 type Props = {
   switchMap: MutableRefObject<((v: boolean) => void) | null>;
@@ -78,6 +81,7 @@ export default function Desk({
   children,
   saved,
 }: Props) {
+  const [account, setAccount] = useState({owner:false,mfa:false});
   const [member, setMember] = useState("");
   const blank = {
     owner: member,
@@ -127,6 +131,7 @@ export default function Desk({
     i = +ar;
   const menu = [
     { id: "home", icon: LayoutDashboard, label: t("Dashboard", "لوحة التحكم") },
+    { id: "workspace", icon: Columns3, label: t("Workspace", "مساحة العمل") },
     { id: "lead", icon: ContactRound, label: t("Leads", "العملاء المحتملون") },
     { id: "task", icon: SquareCheckBig, label: t("Tasks", "المهام") },
     { id: "map", icon: MapIcon, label: t("GCC map", "خريطة الخليج") },
@@ -151,10 +156,11 @@ export default function Desk({
     try {
       const r = await fetch(dataUrl, { cache: "no-store" });
       if (!r.ok) throw Error();
-      const data = (await r.json()) as { items: Item[]; name: string };
+      const data = (await r.json()) as { items: Item[]; name: string; owner:boolean;mfa:boolean };
       if (id === seq.current) {
         recordsSet(data.items);
         setMember(data.name);
+        setAccount({owner:data.owner,mfa:data.mfa});
         setPhase("ok");
       }
     } catch {
@@ -308,10 +314,10 @@ export default function Desk({
     .slice(0, 5);
   const owners = Array.from(
     new Set(
-      records
+      ["Zakaria","Said","Aymen",...records
         .filter((r) => r.kind === page)
         .map((x) => x.owner)
-        .filter(Boolean),
+        .filter(Boolean)],
     ),
   );
   async function store(row: Draft, quick = false) {
@@ -335,6 +341,7 @@ export default function Desk({
         body: JSON.stringify(data),
       });
       if (r.status === 409) {
+        if((await r.json() as {duplicate?:boolean}).duplicate)throw Error("duplicate");
         await refresh();
         throw Error("conflict");
       }
@@ -355,7 +362,7 @@ export default function Desk({
       );
     } catch (e) {
       const msg =
-        e instanceof Error && e.message === "conflict"
+        e instanceof Error && e.message === "duplicate" ? t("A lead already uses this tender or company and email.", "العميل موجود بنفس المناقصة أو الشركة والبريد.") : e instanceof Error && e.message === "conflict"
           ? t(
               "A newer version exists. Copy your edits, close, then reopen the record.",
               "يوجد تحديث أحدث. انسخ تعديلاتك وأعد فتح السجل.",
@@ -598,11 +605,11 @@ export default function Desk({
         </button>
         <div className="railGroup">
           <p>{t("Workspace", "مساحة العمل")}</p>
-          {listMenu(0, 3)}
+          {listMenu(0, 4)}
         </div>
         <div className="railGroup">
           <p>{t("Atlas", "أطلس")}</p>
-          {listMenu(3, 6)}
+          {listMenu(4, 7)}
         </div>
         <div className="railBottom">
           <button onClick={change} title={t("العربية", "English")}>
@@ -613,7 +620,7 @@ export default function Desk({
             <b>{member.slice(0, 2).toUpperCase() || "PL"}</b>
             <div>
               {member || "PontLook"}
-              <small>{t("Beta member", "عضو تجريبي")}</small>
+              <small>{account.owner?t("Owner","المالك"):t("Team member","عضو الفريق")}</small>
             </div>
           </div>
         </div>
@@ -639,6 +646,7 @@ export default function Desk({
           <span className="slash">/</span>
           <strong>{title}</strong>
           <div className="barEnd">
+            <Team ar={ar} records={records} day={day} {...account} open={open}/>
             <button
               className="spot"
               title={t("Search workspace", "بحث")}
@@ -675,7 +683,7 @@ export default function Desk({
                 <button onClick={refresh}>{t("Retry", "أعد المحاولة")}</button>
               </p>
             )}
-            {page === "home" ? (
+            {page === "workspace" ? <Workspace ar={ar} items={records} member={member} day={day} open={open} create={()=>open(task())} phase={phase} /> : page === "home" ? (
               <>
                 <section className="hero">
                   <button
@@ -938,7 +946,7 @@ export default function Desk({
                   <div className="actions">
                     <button
                       className="secondary"
-                      disabled={!filtered.length}
+                      disabled={!filtered.length || !account.owner}
                       onClick={download}
                     >
                       <Download />
@@ -1342,7 +1350,7 @@ export default function Desk({
                     stageName[k][i],
                   ]),
                 )}
-                {input("owner", t("Owner", "المسؤول"), "text", "", false, 80)}
+                {pick("owner",t("Owner","المسؤول"),[["",t("Unassigned","دون مسؤول")],...Array.from(new Set(["Zakaria","Said","Aymen",draft.owner])).filter(Boolean).map(x=>[x,x])])}
                 {input(
                   "due",
                   draft.kind === "lead"

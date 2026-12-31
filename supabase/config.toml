@@ -1,0 +1,13 @@
+project_id = "pontlook-atlas"
+[auth]
+enabled = true
+enable_signup = false
+enable_anonymous_sign_ins = false
+enable_manual_linking = false
+jwt_expiry = 3600
+[auth.email]
+enable_signup = false
+enable_confirmations = true
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
