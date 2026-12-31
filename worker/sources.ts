@@ -1,7 +1,8 @@
+import {SignJWT,importPKCS8} from "jose";
 import {z} from "zod";
-export type Sources=Partial<Record<"TEAM_NOTION_PAGE"|"GOOGLE_CLIENT_ID"|"GOOGLE_CLIENT_SECRET"|"GOOGLE_REFRESH_TOKEN"|"TEAM_FOLDER"|"TEAM_CALENDAR"|"TEAM_LABEL"|"GA4_PROPERTY"|"GTM_CONTAINER_PATH"|"SEARCH_PROPERTY"|"BREVO_API_KEY",string>>;
+export type Sources=Partial<Record<"GOOGLE_REPORTING_JSON"|"TEAM_NOTION_PAGE"|"GOOGLE_CLIENT_ID"|"GOOGLE_CLIENT_SECRET"|"GOOGLE_REFRESH_TOKEN"|"TEAM_FOLDER"|"TEAM_CALENDAR"|"TEAM_LABEL"|"GA4_PROPERTY"|"GTM_CONTAINER_PATH"|"SEARCH_PROPERTY"|"BREVO_API_KEY",string>>;
 type Line={label:string;value:string;href?:string};
-export type Panel={notionPage?:string;link?:string;name:string;state:"ready"|"off"|"error";lines:Line[]};
+export type Panel={notionPage?:string;link?:string;name:string;state:"authorization"|"ready"|"off"|"error";lines:Line[]};
 const str=z.string(),num=z.number();
 const date=(offset:number)=>new Date(Date.now()-offset*86400000).toISOString().slice(0,10);
 const digits=(id:string)=>z.string().regex(/^\d+$/).parse(id);
@@ -10,6 +11,17 @@ async function request(url:string,init:RequestInit){
  const r=await fetch(url,{...init,signal:AbortSignal.timeout(8000),redirect:"error"});
  if(!r.ok)throw Error("Unavailable");
  return r.json();
+}
+async function reportingAccess(raw:string){
+ const credentials=z.object({type:z.literal("service_account"),client_email:str.email().endsWith(".iam.gserviceaccount.com"),private_key:str.min(1)}).parse(JSON.parse(raw));
+ const endpoint="https://oauth2.googleapis.com/token";
+ const scope=["analytics.readonly","webmasters.readonly","tagmanager.readonly"].map(x=>"https://www.googleapis.com/auth/"+x).join(" ");
+ const key=await importPKCS8(credentials.private_key,"RS256");
+ const assertion=await new SignJWT({scope}).setProtectedHeader({alg:"RS256",typ:"JWT"})
+  .setIssuer(credentials.client_email).setAudience(endpoint).setIssuedAt().setExpirationTime("5m").sign(key);
+ const body=new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion});
+ const data=await request(endpoint,{method:"POST",body});
+ return z.object({access_token:str.min(1)}).parse(data).access_token;
 }
 async function access(e:Sources){
  if(!e.GOOGLE_CLIENT_ID||!e.GOOGLE_CLIENT_SECRET||!e.GOOGLE_REFRESH_TOKEN)throw Error();
@@ -21,12 +33,13 @@ async function access(e:Sources){
 export async function panels(e:Sources,marketing:boolean):Promise<Panel[]>{
  let auth:Promise<string>|undefined;
  async function google(url:string,body?:unknown){
-  const token=await(auth??=access(e));
+  const token=await(auth??=(marketing&&e.GOOGLE_REPORTING_JSON?reportingAccess(e.GOOGLE_REPORTING_JSON):access(e)));
   return request(url,{headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
    method:body?"POST":"GET",body:JSON.stringify(body)});
  }
  async function read(name:string,id:string|undefined,load:(v:string)=>Promise<Line[]>):Promise<Panel>{
   if(!id)return {name,state:"off",lines:[]};
+  if(marketing&&name!=="Brevo"&&!e.GOOGLE_REPORTING_JSON&&!(e.GOOGLE_CLIENT_ID&&e.GOOGLE_CLIENT_SECRET&&e.GOOGLE_REFRESH_TOKEN))return {name,state:"authorization",lines:[]};
   try{return {name,state:"ready",lines:await load(id)}}
   catch{return {name,state:"error",lines:[]}}
  }
@@ -63,7 +76,7 @@ export async function panels(e:Sources,marketing:boolean):Promise<Panel[]>{
  }
  return shared;
  }
- return Promise.all([
+ const reports=await Promise.all([
   read("Google Analytics · 7d",e.GA4_PROPERTY,async id=>{
    const names=["activeUsers","sessions","keyEvents"];
    const data=await google("https://analyticsdata.googleapis.com/v1beta/properties/"+digits(id)+":runReport",
@@ -83,7 +96,7 @@ export async function panels(e:Sources,marketing:boolean):Promise<Panel[]>{
    return [{label:"Live version",value:data.containerVersionId},{label:"Tags",value:String(data.tag?.length??0)},{label:"Triggers",value:String(data.trigger?.length??0)}];
   }),
   read("Brevo",e.BREVO_API_KEY,async key=>{
-   const data=await request("https://api.brevo.com/v3/emailCampaigns?status=sent&limit=5&sort=desc",{headers:{"api-key":key}});
+   const data=await request("https://api.brevo.com/v3/emailCampaigns?status=sent&limit=5&sort=desc&statistics=globalStats",{headers:{"api-key":key}});
    const stats=z.object({delivered:num,uniqueClicks:num});
    return z.object({campaigns:z.array(z.object({name:str,statistics:z.object({globalStats:stats}).optional()}))}).parse(data).campaigns.map(x=>{
     const s=x.statistics?.globalStats;
@@ -91,4 +104,10 @@ export async function panels(e:Sources,marketing:boolean):Promise<Panel[]>{
    });
   })
  ]);
+
+ if(e.GA4_PROPERTY&&/^\d+$/.test(e.GA4_PROPERTY))reports[0].link="https://analytics.google.com/analytics/web/#/p"+e.GA4_PROPERTY+"/reports/intelligenthome";
+ if(e.SEARCH_PROPERTY)reports[1].link="https://search.google.com/search-console?resource_id="+encodeURIComponent(e.SEARCH_PROPERTY);
+ if(e.GTM_CONTAINER_PATH&&/^accounts\/\d+\/containers\/\d+$/.test(e.GTM_CONTAINER_PATH))reports[2].link="https://tagmanager.google.com/#/container/"+e.GTM_CONTAINER_PATH;
+ reports[3].link="https://app.brevo.com/";
+ return reports;
 }

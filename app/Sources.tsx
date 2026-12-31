@@ -42,11 +42,12 @@ export function Sources({ar,marketing=false}:{ar:boolean;marketing?:boolean}){
   </nav>}
   <div className="sourceGrid">{data.map(d=><article key={d.name}>
    <h3 dir="ltr">{d.name}</h3>
-   <small data-hot={d.state==="error"}>{d.state==="off"?t("Not connected","غير متصل"):d.state==="error"?t("Sync failed","تعذر التحديث"):t("Connected","متصل")}</small>
+   <small data-hot={d.state==="error"}>{d.state==="authorization"?t("Google authorization needed","يلزم تفويض حساب جوجل"):d.state==="off"?t("Not connected","غير متصل"):d.state==="error"?t("Sync failed","تعذر التحديث"):t("Connected","متصل")}</small>
    {d.state==="ready"&&!d.lines.length&&<p>{t("No records available","لا توجد سجلات")}</p>}
    {d.name==="Brevo"&&d.lines.length>0&&<p>{t("Unique clicks / delivered","النقرات الفريدة / الرسائل المستلمة")}</p>}
    {d.lines.map((x,i)=><div key={i}>{x.href?<a href={x.href} target="_blank" rel="noreferrer" dir="auto">{x.label} ↗</a>:<span dir="auto">{ar&&d.name!=="Brevo"&&d.name!=="Google Calendar"?arabic.get(x.label)??x.label:x.label}</span>}
     <b dir="ltr">{d.name==="Google Calendar"&&x.value.includes("T")?new Date(x.value).toLocaleString(ar?"ar-MA":"en-GB",{dateStyle:"medium",timeStyle:"short"}):x.value}</b></div>)}
+  {marketing&&d.link&&<div><a href={d.link} target="_blank" rel="noopener noreferrer">{t("Open report","فتح التقرير")} ↗</a></div>}
   </article>)}</div>
  </section>
 }

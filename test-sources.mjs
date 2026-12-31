@@ -43,3 +43,25 @@ assert.equal(shortcuts[0].link,"https://drive.google.com/drive/folders/sampleFol
 assert.equal(shortcuts[0].notionPage,"https://www.notion.so/"+"a".repeat(32));
 const bad=await panels({TEAM_FOLDER:"../test",TEAM_NOTION_PAGE:"javascript:test"},false);
 assert.ok(!bad[0].link&&!bad[0].notionPage);
+const configured=await panels({...env,GOOGLE_REFRESH_TOKEN:undefined,BREVO_API_KEY:undefined},true);
+assert.deepEqual(configured.map(x=>x.state),["authorization","authorization","authorization","off"]);
+assert.deepEqual(configured.map(x=>new URL(x.link).hostname),["analytics.google.com","search.google.com","tagmanager.google.com","app.brevo.com"]);
+const {generateKeyPair,exportPKCS8,jwtVerify}=await import("jose");
+const {privateKey,publicKey}=await generateKeyPair("RS256",{extractable:true});
+const client_email="test@fixture.iam.gserviceaccount.com";
+const GOOGLE_REPORTING_JSON=JSON.stringify({client_email,type:"service_account",private_key:await exportPKCS8(privateKey),token_uri:"https://invalid.example"});
+let verified=false;
+global.fetch=async(url,init)=>{
+ if(url==="https://oauth2.googleapis.com/token"){
+  const {payload}=await jwtVerify(init.body.get("assertion"),publicKey,{issuer:client_email,audience:url,algorithms:["RS256"]});
+  assert.equal(payload.scope.split(" ").length,3);
+  assert.ok(payload.scope.split(" ").every(s=>s.endsWith(".readonly")));
+  verified=true;
+  return Response.json({access_token:"fixture"});
+ }
+ return Response.json({rows:[]});
+};
+const signed=await panels({GOOGLE_REPORTING_JSON,GA4_PROPERTY:"42"},true);
+assert.ok(verified&&signed[0].state==="ready");
+assert.ok(!JSON.stringify(signed).includes("PRIVATE KEY"));
+console.log("Read-only reporting identity checks passed");

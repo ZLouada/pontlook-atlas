@@ -33,3 +33,11 @@ BREVO_API_KEY is a dedicated Brevo v3 API key. Only use an approved company acco
 Visible Atlas clients poll work every 15 seconds and Notion every minute. Google Workspace refreshes every five minutes and Marketing every fifteen, with manual refresh available. The bell lists the latest changes to assigned work, high-priority tasks and leads by other users. Marking read saves a per-member timestamp on this device only. Due reminders remain visible. This is polling, without push delivery. Verify each source against its provider before relying on totals. Test revocation, idle sessions, both team roles and private event exclusion after enabling.
 
 Authenticated shortcuts use TEAM_FOLDER and TEAM_NOTION_PAGE (32 hexadecimal characters). These open the original provider under the visitor’s own permissions. They work independently of API synchronization and never confer access. Restrict both settings to resources intended for the full roster.
+
+## Dedicated Google reporting identity
+
+For Analytics, Search Console and Tag Manager only, enable the Google Analytics Data API, Google Search Console API and Tag Manager API in a Google Cloud project. Create a service account without project roles or domain-wide delegation. Grant its email Viewer on the exact GA4 property, Restricted user on the Search Console property and Read on the GTM container. Do not grant publishing or editing permissions.
+
+Where user-managed JSON keys are permitted, set GOOGLE_REPORTING_JSON to the full service account JSON as a Cloudflare Worker secret. Never commit the key or put it into chat. Delete the local download after secure storage. Rotate and revoke via Google Cloud IAM. Do not weaken an organization policy to create keys. The service account takes precedence for marketing only. Workspace uses separate OAuth credentials. Configured Google properties can be opened directly under each user's existing permissions while reporting credentials are pending.
+
+Verify the three reports and Brevo under Marketing with a real founder session. Compare the previous seven full property days in GA4, the seven days ending three UTC dates ago in Search Console, the published GTM version and the last five sent campaigns. No tags are installed on the private dashboard. Removing the dedicated credential restores the shared OAuth fallback if configured.
