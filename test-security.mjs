@@ -19,6 +19,15 @@ global.fetch=async (url,init)=>{
  if(p.endsWith("/atlas_slot"))return Response.json(slot);
  if(p.endsWith("/atlas_online"))return Response.json([2]);
  if(p.endsWith("/atlas_audit"))return Response.json([]);
+ if(p.endsWith("/atlas_time")){
+   const query=new URL(url).searchParams;
+   if(init.method==="PATCH"){
+     assert.equal(query.get("slot"),"eq.2");
+     assert.deepEqual(JSON.parse(init.body),{archived:true});
+   }
+   if(init.method==="POST")assert.equal(JSON.parse(init.body).slot,undefined);
+   return Response.json(init.method==="GET"?[]:[{id:"example"}]);
+ }
  if(p.endsWith("/atlas_work")){
    if(init.method==="PATCH")return Response.json([]);
    sent=JSON.parse(init.body||"{}");
@@ -72,7 +81,20 @@ assert.deepEqual(sent.payload,lead);
 await check(409,"/api/work",{...lead,id:crypto.randomUUID(),revision:1});
 await check(409,"/api/work",{...lead,title:"duplicate"});
 assert.deepEqual(await (await check(200,"/api/online",{})).json(),[2]);
+const log={category:"travel",label:"Client visit",started:"2025-12-01T01:00:00.000Z",ended:"2025-12-01T03:00:00.000Z"};
+await check(401,"/api/time",undefined,{cookie:""});
+await check(200,"/api/time");
+await check(201,"/api/time",log);
+await check(403,"/api/time",log,{origin:"https://other.invalid"});
+await check(400,"/api/time",{...log,slot:1});
+await check(400,"/api/time",{...log,ended:log.started});
+await check(400,"/api/time",{...log,ended:"2025-12-03T02:00:00.000Z"});
+await check(200,"/api/time",{id:crypto.randomUUID(),slot:1},{},config,"PATCH");
+await check(405,"/api/time",{},{},config,"DELETE");
+await check(400,"/api/work",{...lead,probability:"101"});
+await check(400,"/api/work",{...lead,directCost:"-2"});
 slot=null;
+await check(403,"/api/time");
 await check(403,"/api/work");
 user.factors=[{factor_type:"totp",status:"verified",id:crypto.randomUUID()}];
 assert.equal((await (await check(200,"/auth/login",{email:user.email,password:"fixture"})).json()).mfa,true);

@@ -1,4 +1,7 @@
 "use client";
+import {TimeBoard,Revenue} from "./Performance";
+import {Timer, Banknote} from "lucide-react";
+import {currencies} from "@/lib/work";
 import {Brief} from "./Brief";
 import {Sources} from "./Sources";
 import {Workspace} from "./Workspace";
@@ -58,7 +61,7 @@ import {
   type Input,
   type Item,
 } from "@/lib/work";
-type Page = "today" | "office" | "marketing" | "workspace" | "home" | "lead" | "task" | "map" | "cohorts" | "saved";
+type Page = "time" | "revenue" | "today" | "office" | "marketing" | "workspace" | "home" | "lead" | "task" | "map" | "cohorts" | "saved";
 type Draft = Input | Item;
 type Props = {
   switchMap: MutableRefObject<((v: boolean) => void) | null>;
@@ -98,6 +101,7 @@ export default function Desk({
   const lead = (): Lead => ({
     ...blank,
     kind: "lead",
+    currency:"SAR",
     contact: "",
     stage: "new",
     email: "",
@@ -142,6 +146,8 @@ export default function Desk({
     { id: "lead", icon: ContactRound, label: t("Leads", "العملاء المحتملون") },
     { id: "task", icon: SquareCheckBig, label: t("Tasks", "المهام") },
     { id: "marketing", icon: ChartLine, label: t("Marketing", "التسويق") },
+    { id: "revenue", icon: Banknote, label: t("Revenue", "الإيرادات") },
+    { id: "time", icon: Timer, label: t("Time & Travel", "الوقت والسفر") },
     { id: "map", icon: MapIcon, label: t("GCC map", "خريطة الخليج") },
     { id: "cohorts", icon: Users, label: t("Cohorts", "المجموعات") },
     { id: "saved", icon: Bookmark, label: t("Saved", "المحفوظات") },
@@ -552,7 +558,7 @@ export default function Desk({
       <div className="select">
         <select
           aria-label={label}
-          value={(draft as any)?.[key]}
+          value={(draft as any)?.[key]??(key==="currency"?"SAR":"")}
           onChange={(e) => changeField(key, e.target.value)}
         >
           {values.map(([key, val]) => (
@@ -621,11 +627,11 @@ export default function Desk({
         </div>
         <div className="railGroup">
           <p>{t("Operations","العمليات")}</p>
-          {listMenu(4, 7)}
+          {listMenu(4, 9)}
         </div>
         <div className="railGroup">
           <p>{t("Atlas", "أطلس")}</p>
-          {listMenu(7, 10)}
+          {listMenu(9, 12)}
         </div>
         <div className="railBottom">
           <button onClick={change} title={t("العربية", "English")}>
@@ -699,7 +705,9 @@ export default function Desk({
                 <button onClick={refresh}>{t("Retry", "أعد المحاولة")}</button>
               </p>
             )}
-            {page==="today"||page==="office"?brief(page):page === "marketing" ? <Sources ar={ar} marketing /> : page === "workspace" ? <Workspace ar={ar} items={records} member={member} day={day} open={open} create={()=>open(task())} phase={phase} /> : page === "home" ? (
+            {page==="time"?<TimeBoard ar={ar} member={member} items={records}/>:
+            page==="revenue"?<Revenue ar={ar} items={records} day={day} edit={open} create={currency=>open({...lead(),currency})} follow={row=>open({...task(),title:t("Follow up · ","متابعة · ")+row.title.slice(0,140),due:day,leadId:row.id,owner:row.owner||member})}/>:
+            page==="today"||page==="office"?brief(page):page === "marketing" ? <Sources ar={ar} marketing /> : page === "workspace" ? <Workspace ar={ar} items={records} member={member} day={day} open={open} create={()=>open(task())} phase={phase} /> : page === "home" ? (
               <>
                 <section className="hero">
                   <button
@@ -797,6 +805,10 @@ export default function Desk({
                     </div>
                   </div>
                 </section>
+                <div className="perfLinks">
+                  <button onClick={()=>go("time")}><Timer/> {t("Log work or travel","سجّل العمل أو السفر")}</button>
+                  <button onClick={()=>go("revenue")}><Banknote/> {t("Review deal forecasts","راجع توقعات الصفقات")}</button>
+                </div>
                 {brief("home")}
                 <div className="numbers">
                   {metric.map(({ label, icon: Icon, n, p, s }) => (
@@ -1331,6 +1343,13 @@ export default function Desk({
                       255,
                     )}
                     {input("phone", t("Phone", "الهاتف"), "tel", "", false, 50)}
+                    {pick("currency",t("Deal currency","عملة الصفقة"),currencies.map(c=>[c,c]))}
+                    {(["dealValue","commissionPct","directCost","probability"] as const).map((key,j)=>
+                      <label key={key}>{[t("Contract value","قيمة العقد"),t("Commission %","العمولة ٪"),t("Direct costs","التكاليف المباشرة"),t("Win probability %","احتمال الفوز ٪")][j]}
+                        <input type="number" min="0" max={j%2?100:9999999999} step="0.001" value={draft[key]??""}
+                          onChange={e=>{setDraft({...draft,currency:draft.currency??"SAR",[key]:e.target.value});}}/>
+                      </label>)}
+
                     {input(
                       "source",
                       t("Source", "المصدر"),

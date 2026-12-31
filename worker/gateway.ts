@@ -1,3 +1,4 @@
+import { timeEntry } from "../lib/performance.ts";
 import {panels,type Sources} from "./sources.ts";
 import { notionTasks } from "./notion.ts";
 import { valid } from "../lib/atlas.ts";
@@ -136,6 +137,28 @@ export async function gateway(req:Request,env:Config,render:()=>Promise<Response
   }
   if(auth)return fail(404);
   if(!api)return render();
+  if(path==="/api/time"){
+    const url="/rest/v1/atlas_time";
+    if(method==="GET"){
+      const all:unknown[]=[];
+      for(;;){
+        const rows=await call<unknown[]>(url+"?archived=eq.false&order=started.desc,id.asc&limit=500&offset="+all.length);
+        all.push(...rows);
+        if(rows.length<500)break;
+      }
+      return json(all);
+    }
+    if(method==="POST"){
+      const rows=await call<unknown[]>(url,"POST",timeEntry.parse(b));
+      return rows.length?json(rows[0],201):fail(409);
+    }
+    if(method==="PATCH"){
+      const id=z.string().uuid().parse(b.id);
+      const rows=await call<unknown[]>(url+"?id=eq."+id+"&slot=eq."+me+"&archived=eq.false","PATCH",{archived:true});
+      return rows.length?json({ok:true}):fail(404);
+    }
+    return fail(405);
+  }
   if(method==="GET" && (path==="/api/sources"||path==="/api/marketing"))return json(await panels(env,path==="/api/marketing"));
   if(path==="/api/workspace" && method==="GET")return Response.json(await notionTasks(env),{headers:{"Cache-Control":"private, no-store"}});
   if(path==="/api/online"&&method==="POST")return json(await call("/rest/v1/rpc/atlas_online","POST",{}));

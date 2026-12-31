@@ -37,7 +37,15 @@ const base = z.object({
   notes: z.string().max(5000),
   archived: z.boolean(),
 });
+export const currencies=["SAR","AED","MAD","USD","QAR","KWD","BHD","OMR"] as const;
+const amount=z.string().regex(/^(?:[0-9]{1,10}(?:\.[0-9]{1,3})?)?$/);
+const percent=amount.refine(x=>Number(x)<=100);
 const lead = base.extend({
+  currency:z.enum(currencies).optional(),
+  dealValue:amount.optional(),
+  commissionPct:percent.optional(),
+  directCost:amount.optional(),
+  probability:percent.optional(),
   kind: z.literal("lead"),
   stage: z.enum(stages),
   country: z.string().max(60),

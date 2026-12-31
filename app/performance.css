@@ -1,0 +1,33 @@
+.pf{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;font-size:13px;color:#19283b}
+.pfTop,.pfActions,.pfRow,.perfLinks,.pf h2,.pf button,.perfLinks button{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pfTop,.pfRow{justify-content:space-between}
+.pf h1{font-size:clamp(24px,3vw,36px);letter-spacing:-.035em}
+.pf h2{font-size:17px}
+.pf small,.pf p,.pfTop>span{display:block;color:#54677c;line-height:1.65;font-size:12px}
+.pf button,.perfLinks button,.pf input,.pf select{font:inherit;border:1px solid #dce1e8;background:white;border-radius:11px;color:inherit;padding:10px 13px;min-height:41px;max-width:100%;min-width:0}
+.pf button,.perfLinks button{justify-content:center;font-weight:650;font-size:12px;transition:background .15s}
+.pf button:hover,.perfLinks button:hover{background:#fff1e8;color:#9a3604}
+.pf button:disabled{opacity:.6}
+.pf button.pfPrimary,.pf button[aria-pressed=true]{background:#18293e;border-color:#18293e;color:white}
+.pf button.pfPrimary:hover{background:#36475e}
+.pf svg,.perfLinks svg{width:17px;height:17px;color:#ed621d}
+.perfLinks{margin:16px 0}
+.perfLinks button{flex:1 1 200px}
+.pfBox{display:grid;gap:17px;align-content:start;background:white;border:1px solid #e3e7ed;padding:clamp(14px,2vw,22px);border-radius:19px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.pfFields,.pfMetrics,.pfSplit{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.pfFields{grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));align-items:center}
+.pfFields label{display:grid;gap:7px;font-weight:600;font-size:12px;min-width:0}
+.pfFields input,.pfFields select{width:100%;font-weight:450;background:#f8fafc}
+.pfFields strong{font-size:23px;font-variant-numeric:tabular-nums}
+.pf form{display:grid;gap:17px}
+.pfMetrics{padding:22px;border-radius:20px;background:radial-gradient(ellipse at 95% 130%,#89401e,transparent 55%),linear-gradient(110deg,#111f33,#263950);color:#fff}
+.pfMetrics div{border-inline-start:2px solid #ff7b38;padding-inline-start:13px;overflow-wrap:anywhere}
+.pfMetrics strong{display:block;font-size:clamp(19px,1.9vw,30px);letter-spacing:-.04em;margin:9px 0;text-align:match-parent}
+.pfMetrics small{color:#dde4ed}
+.pfSplit{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pfBar{display:grid;align-items:center;gap:12px;grid-template-columns:26% 1fr auto;font-size:12px}
+.pfBar progress{width:100%;height:10px;accent-color:#f26320}
+.pfRow{border-top:1px solid #ebedf0;padding-top:13px}
+.pfRow>div{flex:1 1 150px;overflow-wrap:anywhere}
+@media(max-width:1000px){.pfMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}.pfSplit{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.pfMetrics{padding:15px;gap:16px 8px}.pfMetrics div{padding-inline-start:8px}.pfMetrics strong{font-size:16px}.pfActions button{flex:auto}.pfRow>div{flex-basis:100%}}

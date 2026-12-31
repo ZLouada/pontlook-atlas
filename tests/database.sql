@@ -58,6 +58,29 @@ do $$ begin
  assert found;
  assert (select count(*)=4 from public.atlas_audit);
 end $$;
+select pg_temp.identity_for(2);
+do $$ begin
+ assert not has_table_privilege('anon','public.atlas_time','SELECT');
+ assert not has_column_privilege('authenticated','public.atlas_time','slot','INSERT');
+ insert into public.atlas_time(category,label,started,ended) values ('travel','Example',now()-interval '1 hour',now());
+ begin
+   insert into public.atlas_time(category,label,started,ended) values ('focus','Overlap',now()-interval '10 minutes',now());
+   raise exception 'Time overlap accepted';
+ exception when exclusion_violation then null; end;
+end $$;
+select pg_temp.identity_for(1);
+do $$ begin
+ assert exists(select from public.atlas_time where slot=2);
+ update public.atlas_time set archived=true where slot=2;
+ assert not found;
+ assert exists(select from public.atlas_audit where entity='atlas_time' and actor=2);
+end $$;
+select pg_temp.identity_for(2);
+do $$ begin
+ update public.atlas_time set archived=true where slot=2;
+ assert found;
+end $$;
+select pg_temp.identity_for(1);
 reset role;
 update atlas_private.roster set active=false where slot=1;
 set local role authenticated;
