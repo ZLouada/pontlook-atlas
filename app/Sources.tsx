@@ -36,6 +36,10 @@ export function Sources({ar,marketing=false}:{ar:boolean;marketing?:boolean}){
   <header><div><h2>{marketing?t("Marketing performance","أداء التسويق"):t("Shared resources","موارد الفريق")}</h2>
    <small role="status">{error?t("Unable to refresh","تعذّر التحديث"):busy?t("Checking connections…","جارٍ التحقق…"):stamp?t("Checked ","آخر تحقق ")+new Date(stamp).toLocaleTimeString(ar?"ar-MA":"en-GB"):""}</small></div>
    <button className="secondary" disabled={busy} onClick={()=>retry(key+1)}><RefreshCw size={15}/>{t("Refresh","تحديث")}</button></header>
+  {!marketing&&(data[0]?.link||data[0]?.notionPage)&&<nav className="sourceLinks" aria-label={t("Team shortcuts","اختصارات الفريق")}>
+   {data[0].link&&<a target="_blank" rel="noopener noreferrer" href={data[0].link}>{t("Open team Drive","فتح مجلد الفريق")} ↗</a>}
+   {data[0].notionPage&&<a target="_blank" rel="noopener noreferrer" href={data[0].notionPage}>{t("Open PontLook in Notion","فتح بونت لوك في نوشن")} ↗</a>}
+  </nav>}
   <div className="sourceGrid">{data.map(d=><article key={d.name}>
    <h3 dir="ltr">{d.name}</h3>
    <small data-hot={d.state==="error"}>{d.state==="off"?t("Not connected","غير متصل"):d.state==="error"?t("Sync failed","تعذر التحديث"):t("Connected","متصل")}</small>

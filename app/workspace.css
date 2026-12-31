@@ -24,3 +24,6 @@
 .sourceGrid article>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:13px;border-top:1px solid #eee;margin-top:14px;padding-top:14px}
 .sourceGrid a{color:#a83b00;text-decoration:underline}
 .sourceGrid b{font-variant-numeric:tabular-nums}
+.ws .sourceLinks{display:flex;gap:10px;flex-wrap:wrap}
+.ws .sourceLinks a{border:1px solid #ffd4b8;background:#fff5ec;color:#933600;padding:11px 15px;border-radius:12px;font-size:14px;font-weight:600}
+.ws .sourceLinks a:hover{background:#ffe5cf}

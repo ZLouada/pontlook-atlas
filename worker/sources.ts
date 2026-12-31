@@ -1,7 +1,7 @@
 import {z} from "zod";
-export type Sources=Partial<Record<"GOOGLE_CLIENT_ID"|"GOOGLE_CLIENT_SECRET"|"GOOGLE_REFRESH_TOKEN"|"TEAM_FOLDER"|"TEAM_CALENDAR"|"TEAM_LABEL"|"GA4_PROPERTY"|"GTM_CONTAINER_PATH"|"SEARCH_PROPERTY"|"BREVO_API_KEY",string>>;
+export type Sources=Partial<Record<"TEAM_NOTION_PAGE"|"GOOGLE_CLIENT_ID"|"GOOGLE_CLIENT_SECRET"|"GOOGLE_REFRESH_TOKEN"|"TEAM_FOLDER"|"TEAM_CALENDAR"|"TEAM_LABEL"|"GA4_PROPERTY"|"GTM_CONTAINER_PATH"|"SEARCH_PROPERTY"|"BREVO_API_KEY",string>>;
 type Line={label:string;value:string;href?:string};
-export type Panel={name:string;state:"ready"|"off"|"error";lines:Line[]};
+export type Panel={notionPage?:string;link?:string;name:string;state:"ready"|"off"|"error";lines:Line[]};
 const str=z.string(),num=z.number();
 const date=(offset:number)=>new Date(Date.now()-offset*86400000).toISOString().slice(0,10);
 const digits=(id:string)=>z.string().regex(/^\d+$/).parse(id);
@@ -30,7 +30,8 @@ export async function panels(e:Sources,marketing:boolean):Promise<Panel[]>{
   try{return {name,state:"ready",lines:await load(id)}}
   catch{return {name,state:"error",lines:[]}}
  }
- if(!marketing)return Promise.all([
+ if(!marketing){
+ const shared=await Promise.all([
   read("Google Drive",e.TEAM_FOLDER,async id=>{
    if(!/^[a-zA-Z0-9_-]+$/.test(id))throw Error();
    const q=new URLSearchParams({q:"'"+id+"' in parents and trashed=false",orderBy:"modifiedTime desc",pageSize:"8",
@@ -52,6 +53,16 @@ export async function panels(e:Sources,marketing:boolean):Promise<Panel[]>{
    return [{label:"Unread",value:String(data.messagesUnread)},{label:"Messages",value:String(data.messagesTotal)}];
   })
  ]);
+ const folder=e.TEAM_FOLDER;
+ if(folder&&/^[A-Za-z0-9_-]{10,128}$/.test(folder)){
+  shared[0].link="https://drive.google.com/drive/folders/"+folder;
+  if(!e.GOOGLE_REFRESH_TOKEN&&!e.GOOGLE_CLIENT_SECRET&&!e.GOOGLE_CLIENT_ID)shared[0].state="off";
+ }
+ if(e.TEAM_NOTION_PAGE&&/^[a-f0-9]{32}$/i.test(e.TEAM_NOTION_PAGE)){
+  shared[0].notionPage="https://www.notion.so/"+e.TEAM_NOTION_PAGE;
+ }
+ return shared;
+ }
  return Promise.all([
   read("Google Analytics · 7d",e.GA4_PROPERTY,async id=>{
    const names=["activeUsers","sessions","keyEvents"];
