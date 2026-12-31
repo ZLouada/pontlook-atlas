@@ -6,7 +6,7 @@ import {steps,stageName,type Item} from "../lib/work";
 import type {project} from "../worker/notion";
 import "./workspace.css";
 
-type Remote={state:string;tasks:ReturnType<typeof project>[]};
+type Remote={synced?:string;state:string;tasks:ReturnType<typeof project>[]};
 type Props={ar:boolean;items:Item[];member:string;day:string;phase:string;open:(x:Item)=>void;create:()=>void};
 export function Workspace({ar,items,member,day,phase,open,create}:Props){
  const t=(en:string,arabic:string)=>ar?arabic:en;
@@ -35,6 +35,7 @@ export function Workspace({ar,items,member,day,phase,open,create}:Props){
   return ()=>{active=false;abort.abort();clearInterval(timer);document.removeEventListener("visibilitychange",sync)};
  },[]);
  const status:Record<string,string>={
+  snapshot:t("Saved view · Live updates paused","نسخة محفوظة · التحديث متوقف")+" · "+new Date(remote.synced??0).toLocaleString(ar?"ar-MA":"en-GB"),
   loading:t("Checking","جاري التحقق"),off:t("Not connected","غير متصل"),
   ready:t("Connected · read only","متصل · للقراءة فقط"),partial:t("Latest 500 only","آخر ٥٠٠ فقط"),
   error:t("Sync failed · retrying automatically","فشل التحديث · ستتم إعادة المحاولة تلقائياً")
@@ -53,11 +54,11 @@ export function Workspace({ar,items,member,day,phase,open,create}:Props){
  ];
  const shown=rows.filter(views.find(v=>v.id===filter)!.test).filter(x=>matches(x.title,x.owner)).sort((a,b)=>b.updated-a.updated);
  const events=items.flatMap(item=>item.history.map(e=>({...e,item,url:"",title:item.title})));
- const feed=[...events,...remote.tasks.map(x=>({title:x.title,url:x.url,when:x.updated,item:null,event:"Notion",by:x.editor||"Notion"}))].sort((a,b)=>b.when-a.when);
+ const feed=[...events,...remote.tasks.filter(x=>x.updated>0).map(x=>({title:x.title,url:x.url,when:x.updated,item:null,event:"Notion",by:x.editor||"Notion"}))].sort((a,b)=>b.when-a.when);
  const labels:Record<string,string>={created:"أُنشئت",edited:"عُدّلت",scheduled:"تغير الموعد",archived:"أُرشفت",restored:"استُعيدت"};
  return <section className="ws">
   <header><div><h1>{t("Workspace dashboard","لوحة مساحة العمل")}</h1>
-   <small>{phase==="loading"?t("Loading Atlas…","جارٍ التحميل"):t("Atlas every 15s · Notion every minute","أطلس كل ١٥ ثانية · نوشن كل دقيقة")} · Notion — {status[remote.state]}</small></div>
+   <small>{phase==="loading"?t("Loading Atlas…","جارٍ التحميل"):remote.state==="snapshot"?t("Atlas every 15s","أطلس كل ١٥ ثانية"):t("Atlas every 15s · Notion every minute","أطلس كل ١٥ ثانية · نوشن كل دقيقة")} · Notion — {status[remote.state]}</small></div>
    <button className="primary" onClick={create}><Plus size={16}/>{t("New task","مهمة جديدة")}</button></header>
   <div className="wsTabs">{views.map(v=><button key={v.id} aria-pressed={filter===v.id} onClick={()=>choose(v.id)}>{v.name}<b>{rows.filter(v.test).length}</b></button>)}</div>
   <input type="search" aria-label={t("Filter board","تصفية اللوحة")} placeholder={t("Find a task or assignee","ابحث عن مهمة أو مسؤول")} value={query} onChange={e=>search(e.target.value)}/>
@@ -65,14 +66,14 @@ export function Workspace({ar,items,member,day,phase,open,create}:Props){
    const group=shown.filter(x=>x.stage===s);
    return <section key={s}><h2>{Object.hasOwn(stageName,s)?stageName[s][+ar]:s} · {group.length}</h2>
     {!group.length&&<small>{t("No matching tasks","لا توجد مهام مطابقة")}</small>}
-    {group.map(x=>{
+    {group.map((x,index)=>{
      const body=<><small>{x.url?"Notion":"Atlas"} {x.url&&<ArrowUpRight size={13}/>}</small>
       <strong dir="auto">{x.title}</strong>
-      <span>{x.owner||t("Unassigned","غير مسندة")}</span>
+      <span>{x.owner||(!x.updated?t("Open team board","فتح لوحة الفريق"):t("Unassigned","غير مسندة"))}</span>
       <footer><span data-hot={x.priority.toLowerCase()==="high"}>{ar?({__proto__:null,high:"عالية",normal:"عادية",low:"منخفضة"} as Record<string,string|null>)[x.priority.toLowerCase()]??x.priority:x.priority}</span>
        <time data-hot={x.stage!=="done"&&!!x.due&&x.due<day}>{x.due}</time></footer></>;
      const target=x.item;
-     return target?<button key={target.id} onClick={()=>open(target)}>{body}</button>:<a key={x.url} href={x.url} target="_blank" rel="noreferrer">{body}</a>
+     return target?<button key={target.id} onClick={()=>open(target)}>{body}</button>:<a key={x.url+index} href={x.url} target="_blank" rel="noreferrer">{body}</a>
     })}</section>
   })}</div>
   <Sources ar={ar}/>

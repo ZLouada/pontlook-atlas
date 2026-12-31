@@ -42,7 +42,8 @@ export function Sources({ar,marketing=false}:{ar:boolean;marketing?:boolean}){
   </nav>}
   <div className="sourceGrid">{data.map(d=><article key={d.name}>
    <h3 dir="ltr">{d.name}</h3>
-   <small data-hot={d.state==="error"}>{d.state==="authorization"?t("Google authorization needed","يلزم تفويض حساب جوجل"):d.state==="off"?t("Not connected","غير متصل"):d.state==="error"?t("Sync failed","تعذر التحديث")+(d.issue?" · "+d.issue:""):t("Connected","متصل")}</small>
+   <small data-hot={d.state==="error"}>{d.state==="snapshot"?t("Saved copy · Live updates paused","نسخة محفوظة · التحديث متوقف"):d.state==="authorization"?t("Google authorization needed","يلزم تفويض حساب جوجل"):d.state==="off"?t("Not connected","غير متصل"):d.state==="error"?t("Sync failed","تعذر التحديث")+(d.issue?" · "+d.issue:""):t("Connected","متصل")}</small>
+   {d.synced&&<p>{t("Last import","آخر استيراد")} · {new Date(d.synced).toLocaleString(ar?"ar-MA":"en-GB")}</p>}
    {d.state==="ready"&&!d.lines.length&&<p>{t("No records available","لا توجد سجلات")}</p>}
    {d.name==="Brevo"&&d.lines.length>0&&<p>{t("Unique clicks / delivered","النقرات الفريدة / الرسائل المستلمة")}</p>}
    {d.lines.map((x,i)=><div key={i}>{x.href?<a href={x.href} target="_blank" rel="noreferrer" dir="auto">{x.label} ↗</a>:<span dir="auto">{ar&&d.name!=="Brevo"&&d.name!=="Google Calendar"?arabic.get(x.label)??x.label:x.label}</span>}

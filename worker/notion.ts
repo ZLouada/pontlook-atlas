@@ -14,10 +14,12 @@ const batch=z.object({results:z.array(page),has_more:z.boolean(),next_cursor:z.s
 export function project(row:z.infer<typeof page>){
  const p=row.properties;
  const title=Object.values(p).find(x=>x.title)?.title?.map(x=>x.plain_text).join("").trim();
- if(!title||!(p.Status?.status||p.Status?.select))throw Error("task mapping");
+ const state=p.Status??p.State;
+ const priority=p.Priority?.select?.name??p.situation?.select?.name??"";
+ if(!title||!(state?.status||state?.select))throw Error("task mapping");
  return {url:"https://www.notion.so/"+row.id.replaceAll("-",""),title:title.slice(0,200),
- status:p.Status.status?.name??p.Status.select?.name??"",priority:p.Priority?.select?.name??"",
- due:p.Due?.date?.start.slice(0,10)??"",owner:p.Assignee?.people?.map(x=>x.name).filter(Boolean).join(", ")??"",
+ status:state.status?.name??state.select?.name??"",priority:/urgent/i.test(priority)?"High":priority==="Medium"?"Normal":priority,
+ due:(p.Due??p.Date)?.date?.start.slice(0,10)??"",owner:(p.Assignee??p.Person)?.people?.map(x=>x.name).filter(Boolean).join(", ")??"",
  editor:p.Editor?.last_edited_by?.name??"",updated:Date.parse(row.last_edited_time)};
 }
 export async function notionTasks(env:{NOTION_TOKEN?:string;NOTION_TEAM_SOURCE?:string}){

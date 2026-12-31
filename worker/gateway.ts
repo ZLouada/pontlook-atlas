@@ -1,3 +1,4 @@
+import {drivePayload,fingerprint,restored,notionSnapshot} from "./feed.ts";
 import { timeEntry } from "../lib/performance.ts";
 import {panels,type Sources} from "./sources.ts";
 import { notionTasks } from "./notion.ts";
@@ -51,9 +52,11 @@ export async function gateway(req:Request,env:Config,render:()=>Promise<Response
   const method=req.method;
   const denied=()=>api||auth?fail(401):Response.redirect(origin+"/login",303);
   const token=req.headers.get("cookie")?.split(/; */).find(x=>x.startsWith(cookie+"="))?.slice(cookie.length+1);
-  if(!auth&&!token) return denied();
+  const intake=path==="/api/drive-sync"&&method==="POST"&&!token&&!req.headers.has("origin")&&
+    /^application\/json(?:;.*)?$/i.test(req.headers.get("content-type")??"")&&!!env.TEAM_FOLDER;
+  if(!auth&&!token&&!intake) return denied();
   if(auth && method!=="POST") return fail(405);
-  if(method!=="GET" && (req.headers.get("origin")!==origin || req.headers.get("x-atlas-write")!=="1" ||
+  if(!intake&&method!=="GET" && (req.headers.get("origin")!==origin || req.headers.get("x-atlas-write")!=="1" ||
     req.headers.get("content-type")!=="application/json" || (!auth&&!api))) return fail(403);
   const roster=[env.OWNER_EMAIL,env.MEMBER_ONE_EMAIL,env.MEMBER_TWO_EMAIL];
   if(!env.ATLAS_GATE?.match(/^[0-9a-f]{64}$/)||!env.SUPABASE_URL?.match(/^https:\/\/[a-z0-9-]+\.supabase\.co$/) ||
@@ -73,6 +76,13 @@ export async function gateway(req:Request,env:Config,render:()=>Promise<Response
     }
     const raw=await r.text();
     return (raw?JSON.parse(raw):null) as T;
+  }
+  if(intake){
+    const key=req.headers.get("x-atlas-sync");
+    if(!key||!/^([0-9a-f-]{36}){2}$/i.test(key))return fail(403);
+    const {files}=drivePayload.parse(b);
+    const ok=await call("/rest/v1/rpc/atlas_publish_drive","POST",{folder_id:env.TEAM_FOLDER,proof:await fingerprint(key),files});
+    return ok===true?json({ok:true}):fail(403);
   }
   const account=(jwt:string)=>call<Account>("/auth/v1/user","GET",undefined,jwt);
   const slot=(u:Account)=>u.email_confirmed_at?roster.indexOf(u.email.toLowerCase())+1:0;
@@ -159,8 +169,30 @@ export async function gateway(req:Request,env:Config,render:()=>Promise<Response
     }
     return fail(405);
   }
-  if(method==="GET" && (path==="/api/sources"||path==="/api/marketing"))return json(await panels(env,path==="/api/marketing"));
-  if(path==="/api/workspace" && method==="GET")return Response.json(await notionTasks(env),{headers:{"Cache-Control":"private, no-store"}});
+  const feed=async(source:string,scope:string)=>restored(await call("/rest/v1/atlas_feed?select=synced,entries,automatic&source=eq."+source+"&scope=eq."+encodeURIComponent(scope)));
+  if(method==="GET" && (path==="/api/sources"||path==="/api/marketing")){
+    const list=await panels(env,path==="/api/marketing");
+    if(path==="/api/sources"&&list[0].state==="off"&&env.TEAM_FOLDER){
+      try{
+        const row=await feed("drive",env.TEAM_FOLDER);
+        if(row){
+          const {files}=drivePayload.parse({files:row.entries});
+          list[0].synced=row.synced;
+          list[0].state=row.automatic&&Date.now()-Date.parse(row.synced)<1200000?"ready":"snapshot";
+          list[0].lines=files.map(f=>({label:f.name,href:"https://drive.google.com/open?id="+f.id,value:f.modifiedTime.slice(0,10)}));
+        }
+      }catch{list[0].state="error"}
+    }
+    return json(list);
+  }
+  if(path==="/api/workspace" && method==="GET"){
+    const data=await notionTasks(env);
+    if(data.state==="off"&&env.TEAM_NOTION_PAGE?.match(/^[a-f0-9]{32}$/i)){
+      const row=await feed("notion",env.TEAM_NOTION_PAGE);
+      if(row)return json({state:"snapshot",synced:row.synced,tasks:notionSnapshot(row.entries,env.TEAM_NOTION_PAGE)});
+    }
+    return json(data);
+  }
   if(path==="/api/online"&&method==="POST")return json(await call("/rest/v1/rpc/atlas_online","POST",{}));
   if(path==="/api/audit"&&method==="GET")return me===1?json(await call("/rest/v1/atlas_audit?order=id.desc&limit=50")):fail(403);
   if(!["/api/work","/api/requests"].includes(path))return fail(404);

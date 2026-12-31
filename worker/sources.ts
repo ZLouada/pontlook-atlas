@@ -2,7 +2,7 @@ import {SignJWT,importPKCS8} from "jose";
 import {z} from "zod";
 export type Sources=Partial<Record<"GOOGLE_REPORTING_JSON"|"TEAM_NOTION_PAGE"|"GOOGLE_CLIENT_ID"|"GOOGLE_CLIENT_SECRET"|"GOOGLE_REFRESH_TOKEN"|"TEAM_FOLDER"|"TEAM_CALENDAR"|"TEAM_LABEL"|"GA4_PROPERTY"|"GTM_CONTAINER_PATH"|"SEARCH_PROPERTY"|"BREVO_API_KEY",string>>;
 type Line={label:string;value:string;href?:string};
-export type Panel={issue?:string;notionPage?:string;link?:string;name:string;state:"authorization"|"ready"|"off"|"error";lines:Line[]};
+export type Panel={synced?:string;issue?:string;notionPage?:string;link?:string;name:string;state:"snapshot"|"authorization"|"ready"|"off"|"error";lines:Line[]};
 const str=z.string(),num=z.number();
 const date=(offset:number)=>new Date(Date.now()-offset*86400000).toISOString().slice(0,10);
 const digits=(id:string)=>z.string().regex(/^\d+$/).parse(id);

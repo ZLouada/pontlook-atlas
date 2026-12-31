@@ -93,3 +93,19 @@ do $$ begin
  exception when insufficient_privilege then null; end;
 end $$;
 rollback;
+begin;
+set local plpgsql.check_asserts=on;
+insert into atlas_private.gateway(fingerprint) values(sha256(convert_to('test-only','UTF8')));
+insert into atlas_private.drive_key values('example',repeat('a',64));
+set local role anon;
+set local request.headers='{"x-atlas-gate":"test-only"}';
+do $$ begin
+ assert not has_table_privilege('anon','public.atlas_feed','SELECT');
+ assert not has_table_privilege('authenticated','public.atlas_feed','INSERT');
+ begin
+ perform public.atlas_publish_drive('example','incorrect','[]');
+ raise exception 'invalid proof accepted';
+ exception when insufficient_privilege then null; end;
+ assert public.atlas_publish_drive('example',repeat('a',64),'[]');
+end $$;
+rollback;

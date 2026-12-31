@@ -105,3 +105,18 @@ await check(403,"/api/audit");
 user.email_confirmed_at="date";
 await check(200,"/api/audit");
 console.log(count,"mock gateway checks passed");
+const push=(key,files=[])=>handle(new Request(origin+"/api/drive-sync",{method:"POST",headers:{"x-atlas-sync":key,"content-type":"application/json"},body:JSON.stringify({files})}),{...config,TEAM_FOLDER:"testFolder" },async()=>new Response("unexpected"));
+const key=crypto.randomUUID()+crypto.randomUUID();
+global.fetch=async (url,init)=>{
+ assert.ok(url.endsWith("/rpc/atlas_publish_drive"));
+ assert.equal(init.headers.get("Authorization"),null);
+ assert.equal(init.headers.get("x-atlas-gate"),config.ATLAS_GATE);
+ assert.ok(!init.body.includes(key));
+ const b=JSON.parse(init.body);
+ assert.equal(b.folder_id,"testFolder");
+ return Response.json(true);
+};
+assert.equal((await push("")).status,403);
+assert.equal((await push(key,[{url:"untrusted"}])).status,400);
+assert.equal((await push(key)).status,200);
+console.log("Scoped Drive push checks passed");
