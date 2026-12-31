@@ -1,4 +1,5 @@
 "use client";
+import {Workspace} from "./Workspace";
 import {
   useEffect,
   useRef,
@@ -8,6 +9,7 @@ import {
 } from "react";
 import {
   LayoutDashboard,
+  Columns3,
   ContactRound,
   SquareCheckBig,
   Map as MapIcon,
@@ -52,7 +54,7 @@ import {
   type Input,
   type Item,
 } from "@/lib/work";
-type Page = "home" | "lead" | "task" | "map" | "cohorts" | "saved";
+type Page = "workspace" | "home" | "lead" | "task" | "map" | "cohorts" | "saved";
 type Draft = Input | Item;
 type Props = {
   switchMap: MutableRefObject<((v: boolean) => void) | null>;
@@ -129,6 +131,7 @@ export default function Desk({
     i = +ar;
   const menu = [
     { id: "home", icon: LayoutDashboard, label: t("Dashboard", "لوحة التحكم") },
+    { id: "workspace", icon: Columns3, label: t("Workspace", "مساحة العمل") },
     { id: "lead", icon: ContactRound, label: t("Leads", "العملاء المحتملون") },
     { id: "task", icon: SquareCheckBig, label: t("Tasks", "المهام") },
     { id: "map", icon: MapIcon, label: t("GCC map", "خريطة الخليج") },
@@ -602,11 +605,11 @@ export default function Desk({
         </button>
         <div className="railGroup">
           <p>{t("Workspace", "مساحة العمل")}</p>
-          {listMenu(0, 3)}
+          {listMenu(0, 4)}
         </div>
         <div className="railGroup">
           <p>{t("Atlas", "أطلس")}</p>
-          {listMenu(3, 6)}
+          {listMenu(4, 7)}
         </div>
         <div className="railBottom">
           <button onClick={change} title={t("العربية", "English")}>
@@ -680,7 +683,7 @@ export default function Desk({
                 <button onClick={refresh}>{t("Retry", "أعد المحاولة")}</button>
               </p>
             )}
-            {page === "home" ? (
+            {page === "workspace" ? <Workspace ar={ar} items={records} member={member} day={day} open={open} create={()=>open(task())} phase={phase} /> : page === "home" ? (
               <>
                 <section className="hero">
                   <button

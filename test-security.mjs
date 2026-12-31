@@ -37,6 +37,8 @@ async function check(status,path,body,headers={},env=config,method=body?"POST":"
  return r;
 }
 await check(303,"/",undefined,{cookie:""});
+await check(401,"/api/workspace",undefined,{cookie:""});
+assert.deepEqual(await (await check(200,"/api/workspace")).json(),{state:"off",tasks:[]});
 await check(401,"/api/work",undefined,{cookie:"","x-atlas-member":"owner"});
 await check(503,"/api/work",undefined,{},{});
 await check(429,"/auth/login",{},{},{...config,LOGIN:{limit:async()=>({success:false})}});

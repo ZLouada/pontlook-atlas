@@ -1,9 +1,11 @@
+import { notionTasks } from "./notion.ts";
 import { valid } from "../lib/atlas.ts";
 import { validate } from "../lib/work.ts";
 import { z } from "zod";
 
 type Limit = {limit(a:{key:string}):Promise<{success:boolean}>};
 export type Config = {
+  NOTION_TOKEN?:string; NOTION_TEAM_SOURCE?:string;
   SUPABASE_URL:string; SUPABASE_PUBLISHABLE_KEY:string;
   OWNER_EMAIL:string; MEMBER_ONE_EMAIL:string; MEMBER_TWO_EMAIL:string;
   ATLAS_GATE:string; LOGIN:Limit; API:Limit;
@@ -133,6 +135,7 @@ export async function gateway(req:Request,env:Config,render:()=>Promise<Response
   }
   if(auth)return fail(404);
   if(!api)return render();
+  if(path==="/api/workspace" && method==="GET")return Response.json(await notionTasks(env),{headers:{"Cache-Control":"private, no-store"}});
   if(path==="/api/online"&&method==="POST")return json(await call("/rest/v1/rpc/atlas_online","POST",{}));
   if(path==="/api/audit"&&method==="GET")return me===1?json(await call("/rest/v1/atlas_audit?order=id.desc&limit=50")):fail(403);
   if(!["/api/work","/api/requests"].includes(path))return fail(404);
