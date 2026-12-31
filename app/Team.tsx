@@ -5,9 +5,9 @@ import {dueNow,closed,type Item} from "../lib/work";
 const names=["Zakaria","Said","Aymen"];
 type Audit={id:number;actor:number;at:string;entity:string;operation:string};
 const post=(path:string)=>fetch(path,{method:"POST",headers:{"Content-Type":"application/json","x-atlas-write":"1"},body:"{}"});
-export function Team({member,ar,records,day,owner,mfa,open}:{member:string;ar:boolean;records:Item[];day:string;owner:boolean;mfa:boolean;open:(x:Item)=>void}){
+export function Team({online,set,member,ar,records,day,owner,mfa,open}:{online:number[]|null;set:(v:number[]|null)=>void;member:string;ar:boolean;records:Item[];day:string;owner:boolean;mfa:boolean;open:(x:Item)=>void}){
  const t=(a:string,b:string)=>ar?b:a;
- const [online,set]=useState<number[]|null>(null);
+
  const [logs,show]=useState<Audit[]|null>(null);
  const [error,fail]=useState(false);
  const dialog=useRef<HTMLDialogElement>(null);

@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {queue,week,assigned} from "./lib/brief.ts";
+const day="2026-12-31";
+const row=(id,due="",stage="todo")=>({id,due,stage,updated:1,kind:"task",owner:" Said "});
+const input=[row("backlog"),row("tomorrow","2027-01-01"),row("done",day,"done"),row("today",day),row("late","2026-12-29"),{...row("important"),priority:"high"},{...row("archived"),archived:true},row("lost",day,"lost"),row("won",day,"won"),row("blocked",day,"blocked")];
+assert.deepEqual(queue(input,day).map(x=>x.id),["late","today","important","tomorrow","backlog"]);
+assert.equal(input[0].id,"backlog");
+assert.equal(assigned(input[0],"said"),true);
+assert.equal(assigned(input[0],""),false);
+assert.equal(week(day)[6],"2027-01-06");
+assert.equal(week("2028-02-28")[1],"2028-02-29");
+console.log("Brief ordering, exclusions, ownership and calendar checks passed");

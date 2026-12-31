@@ -9,7 +9,7 @@
     "dev": "vite dev --host 127.0.0.1",
     "build": "vite build",
     "start": "wrangler dev --config dist/server/wrangler.json --local --ip 127.0.0.1",
-    "test": "node test-atlas.mjs && node test-work.mjs && node test-security.mjs && node test-workspace.mjs && node test-edge.mjs && node test-sources.mjs",
+    "test": "node test-atlas.mjs && node test-work.mjs && node test-security.mjs && node test-workspace.mjs && node test-edge.mjs && node test-sources.mjs && node test-brief.mjs",
     "check": "npm run lint && tsc --noEmit && npm test",
     "lint": "node lint.mjs"
   },

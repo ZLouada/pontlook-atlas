@@ -1,4 +1,5 @@
 "use client";
+import {Brief} from "./Brief";
 import {Sources} from "./Sources";
 import {Workspace} from "./Workspace";
 import {
@@ -31,6 +32,7 @@ import {
   Archive,
   History,
   Building2,
+  Sun,
   RotateCcw,
   ChevronDown,
   MapPinned,
@@ -56,7 +58,7 @@ import {
   type Input,
   type Item,
 } from "@/lib/work";
-type Page = "marketing" | "workspace" | "home" | "lead" | "task" | "map" | "cohorts" | "saved";
+type Page = "today" | "office" | "marketing" | "workspace" | "home" | "lead" | "task" | "map" | "cohorts" | "saved";
 type Draft = Input | Item;
 type Props = {
   switchMap: MutableRefObject<((v: boolean) => void) | null>;
@@ -84,6 +86,7 @@ export default function Desk({
   saved,
 }: Props) {
   const [account, setAccount] = useState({owner:false,mfa:false});
+  const [online,setOnline]=useState<number[]|null>(null);
   const [member, setMember] = useState("");
   const blank = {
     owner: member,
@@ -132,7 +135,9 @@ export default function Desk({
   const t = (en: string, arabic: string) => (ar ? arabic : en),
     i = +ar;
   const menu = [
-    { id: "home", icon: LayoutDashboard, label: t("Dashboard", "لوحة التحكم") },
+    { id: "home", icon: LayoutDashboard, label: t("Command Center", "مركز القيادة") },
+    { id: "today", icon: Sun, label: t("My Day","يومي") },
+    { id: "office", icon: Building2, label: t("Digital Office","المكتب الرقمي") },
     { id: "workspace", icon: Columns3, label: t("Workspace", "مساحة العمل") },
     { id: "lead", icon: ContactRound, label: t("Leads", "العملاء المحتملون") },
     { id: "task", icon: SquareCheckBig, label: t("Tasks", "المهام") },
@@ -586,6 +591,8 @@ export default function Desk({
     }
     open(task);
   };
+  const brief=(mode:"home"|"today"|"office")=>member&&day?
+    <Brief key={mode} mode={mode} member={member} online={online} items={records} day={day} ar={ar} go={go} open={open} create={name=>open({...task(),owner:name})}/>:null;
   const linked =
     draft?.kind === "lead" && editMode
       ? tasks.filter((x) => x.leadId === draft.id)
@@ -610,11 +617,15 @@ export default function Desk({
         </button>
         <div className="railGroup">
           <p>{t("Workspace", "مساحة العمل")}</p>
-          {listMenu(0, 5)}
+          {listMenu(0, 4)}
+        </div>
+        <div className="railGroup">
+          <p>{t("Operations","العمليات")}</p>
+          {listMenu(4, 7)}
         </div>
         <div className="railGroup">
           <p>{t("Atlas", "أطلس")}</p>
-          {listMenu(5, 8)}
+          {listMenu(7, 10)}
         </div>
         <div className="railBottom">
           <button onClick={change} title={t("العربية", "English")}>
@@ -651,7 +662,7 @@ export default function Desk({
           <span className="slash">/</span>
           <strong>{title}</strong>
           <div className="barEnd">
-            <Team member={member} ar={ar} records={records} day={day} {...account} open={open}/>
+            <Team online={online} set={setOnline} member={member} ar={ar} records={records} day={day} {...account} open={open}/>
             <button
               className="spot"
               title={t("Search workspace", "بحث")}
@@ -688,7 +699,7 @@ export default function Desk({
                 <button onClick={refresh}>{t("Retry", "أعد المحاولة")}</button>
               </p>
             )}
-            {page === "marketing" ? <Sources ar={ar} marketing /> : page === "workspace" ? <Workspace ar={ar} items={records} member={member} day={day} open={open} create={()=>open(task())} phase={phase} /> : page === "home" ? (
+            {page==="today"||page==="office"?brief(page):page === "marketing" ? <Sources ar={ar} marketing /> : page === "workspace" ? <Workspace ar={ar} items={records} member={member} day={day} open={open} create={()=>open(task())} phase={phase} /> : page === "home" ? (
               <>
                 <section className="hero">
                   <button
@@ -786,6 +797,7 @@ export default function Desk({
                     </div>
                   </div>
                 </section>
+                {brief("home")}
                 <div className="numbers">
                   {metric.map(({ label, icon: Icon, n, p, s }) => (
                     <button key={s} onClick={() => go(p, s)}>
